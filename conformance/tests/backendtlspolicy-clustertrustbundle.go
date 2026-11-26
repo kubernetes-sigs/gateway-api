@@ -19,6 +19,7 @@ package tests
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	client "sigs.k8s.io/controller-runtime/pkg/client"
@@ -36,9 +37,14 @@ func init() {
 
 // mustApplyClusterTrustBundleFromCAConfigMap creates a ClusterTrustBundle named ctbName holding
 // the ca.crt of the CA ConfigMap caConfigMapName and registers it for cleanup.
+// ClusterTrustBundles are cluster-scoped, so conformance runners need cluster-wide
+// create/delete RBAC on clustertrustbundles; without it this fails with an opaque 403.
 func mustApplyClusterTrustBundleFromCAConfigMap(t *testing.T, suite *confsuite.ConformanceTestSuite, ctbName, caConfigMapName string) {
-	bundle := kubernetes.MustCreateClusterTrustBundleFromCAConfigMap(t, suite.Client, suite.TimeoutConfig, ctbName,
+	data, err := kubernetes.GetConfigMapData(suite.Client, suite.TimeoutConfig,
 		types.NamespacedName{Name: caConfigMapName, Namespace: confsuite.InfrastructureNamespace})
+	require.NoError(t, err, "error reading CA ConfigMap")
+	require.NotEmpty(t, data["ca.crt"], "missing ca.crt in CA ConfigMap")
+	bundle := kubernetes.MustCreateClusterTrustBundle(ctbName, data["ca.crt"])
 	suite.Applier.MustApplyObjectsWithCleanup(t, suite.Client, suite.TimeoutConfig, []client.Object{bundle}, suite.CleanupTestResources)
 }
 
@@ -86,9 +92,6 @@ var BackendTLSPolicyClusterTrustBundle = confsuite.ConformanceTest{
 		}
 		serverStr := "abc.example.com"
 
-		// Verify that the request sent to a Service targeted by a BackendTLSPolicy
-		// whose validation references a ClusterTrustBundle and matches the backend
-		// certificate SAN should succeed.
 		t.Run("HTTP request sent to Service targeted by BackendTLSPolicy referencing a ClusterTrustBundle with matching hostname should succeed", func(t *testing.T) {
 			policyNN := types.NamespacedName{Name: "cluster-trust-bundle-valid", Namespace: ns}
 			kubernetes.BackendTLSPolicyMustHaveCondition(t, suite.Client, suite.TimeoutConfig, policyNN, gwNN, policyCond)
@@ -106,9 +109,6 @@ var BackendTLSPolicyClusterTrustBundle = confsuite.ConformanceTest{
 				})
 		})
 
-		// Verify that the request sent to a Service targeted by a BackendTLSPolicy
-		// whose validation references a ClusterTrustBundle but expects a hostname
-		// that does not match the backend certificate should fail.
 		t.Run("HTTP request sent to Service targeted by BackendTLSPolicy referencing a ClusterTrustBundle with mismatched hostname should return an HTTP error", func(t *testing.T) {
 			policyNN := types.NamespacedName{Name: "cluster-trust-bundle-mismatch", Namespace: ns}
 			kubernetes.BackendTLSPolicyMustHaveCondition(t, suite.Client, suite.TimeoutConfig, policyNN, gwNN, policyCond)
@@ -125,10 +125,7 @@ var BackendTLSPolicyClusterTrustBundle = confsuite.ConformanceTest{
 				})
 		})
 
-		// Verify that the request sent to a Service targeted by a BackendTLSPolicy
-		// whose ClusterTrustBundle does not trust the backend certificate should
-		// fail, even though the hostname matches. The policy references resolve,
-		// so the failure must come from certificate verification.
+		// The policy references resolve, so the failure must come from certificate verification.
 		t.Run("HTTP request sent to Service targeted by BackendTLSPolicy referencing a ClusterTrustBundle that does not trust the backend should return an HTTP error", func(t *testing.T) {
 			policyNN := types.NamespacedName{Name: "cluster-trust-bundle-untrusted", Namespace: ns}
 			kubernetes.BackendTLSPolicyMustHaveCondition(t, suite.Client, suite.TimeoutConfig, policyNN, gwNN, policyCond)
