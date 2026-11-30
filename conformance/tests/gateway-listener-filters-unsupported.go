@@ -17,8 +17,11 @@ limitations under the License.
 package tests
 
 import (
+	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
@@ -29,7 +32,33 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, GatewayListenerFiltersUnsupported)
+	ConformanceTests = append(ConformanceTests,
+		GatewayListenerFiltersUnsupported,
+		GatewayListenerFilterExternalAuthClaimsBase,
+		GatewayListenerFilterExtensionRefClaimsBase,
+	)
+}
+
+var GatewayListenerFilterExternalAuthClaimsBase = listenerFilterClaimsBase(
+	"GatewayListenerFilterExternalAuthClaimsBase", features.SupportGatewayListenerFilterExternalAuth)
+
+var GatewayListenerFilterExtensionRefClaimsBase = listenerFilterClaimsBase(
+	"GatewayListenerFilterExtensionRefClaimsBase", features.SupportGatewayListenerFilterExtensionRef)
+
+// listenerFilterClaimsBase returns a test that fails when a listener filter
+// sub-feature is claimed without the base GatewayListenerFilters feature,
+// since every test exercising the sub-feature would otherwise be skipped.
+func listenerFilterClaimsBase(name string, subFeature features.FeatureName) confsuite.ConformanceTest {
+	return confsuite.ConformanceTest{
+		ShortName:   name,
+		Description: "A GatewayClass claiming " + string(subFeature) + " should also claim " + string(features.SupportGatewayListenerFilters) + ".",
+		Features:    []features.FeatureName{subFeature},
+		Parallel:    true,
+		Test: func(t *testing.T, s *confsuite.ConformanceTestSuite) {
+			require.True(t, s.SupportedFeatures.Has(features.SupportGatewayListenerFilters),
+				"%s is supported without %s", subFeature, features.SupportGatewayListenerFilters)
+		},
+	}
 }
 
 var GatewayListenerFiltersUnsupported = confsuite.ConformanceTest{
@@ -72,6 +101,18 @@ var GatewayListenerFiltersUnsupported = confsuite.ConformanceTest{
 					Status: metav1.ConditionFalse,
 					Reason: string(v1.ListenerReasonUnsupportedValue),
 				}})
+
+				var gw v1.Gateway
+				require.NoError(t, suite.Client.Get(t.Context(), gwNN, &gw))
+				var accepted *metav1.Condition
+				for _, l := range gw.Status.Listeners {
+					if l.Name == "http" {
+						accepted = meta.FindStatusCondition(l.Conditions, string(v1.ListenerConditionAccepted))
+					}
+				}
+				require.NotNil(t, accepted, "listener http has no Accepted condition")
+				require.Containsf(t, strings.ToLower(accepted.Message), strings.ToLower(string(tc.filterType)),
+					"Accepted=False message must name the unsupported filter %s, got %s", tc.filterType, accepted.Message)
 			})
 		}
 	},
