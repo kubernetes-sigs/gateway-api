@@ -17,13 +17,15 @@ limitations under the License.
 package tests
 
 import (
+	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -31,6 +33,7 @@ import (
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
 	confsuite "sigs.k8s.io/gateway-api/conformance/utils/suite"
 	"sigs.k8s.io/gateway-api/conformance/utils/tcp"
+	"sigs.k8s.io/gateway-api/conformance/utils/tlog"
 	"sigs.k8s.io/gateway-api/pkg/features"
 )
 
@@ -137,13 +140,30 @@ var TCPRouteMultipleRoutesAttachment = confsuite.ConformanceTest{
 			const olderBackendPrefix = "tcp-attach-backend-1-"
 			const newerBackendPrefix = "tcp-attach-backend-2-"
 
-			for i := range sampleCount {
-				pod, err := tcp.EchoSendOnce(t.Context(), gwAddr, perReqTimeout)
-				require.NoErrorf(t, err, "TCP echo request %d/%d failed", i+1, sampleCount)
-				require.Falsef(t, strings.HasPrefix(pod, newerBackendPrefix),
-					"request %d/%d reached newer route backend %q; only the oldest route should be attached", i+1, sampleCount, pod)
-				require.Truef(t, strings.HasPrefix(pod, olderBackendPrefix),
-					"request %d/%d reached unexpected backend %q; expected pod from %q", i+1, sampleCount, pod, olderBackendPrefix)
+			// Retry the whole sample batch, mirroring
+			// UDPRouteMultipleRoutesAttachment: while a Gateway hostname is
+			// served as NXDOMAIN from cluster DNS, every batch fails on its
+			// first dial, and a later batch succeeds once the name resolves
+			// trying up to the MaxTimeToConsistency value.
+			pollErr := wait.PollUntilContextTimeout(t.Context(), time.Second, suite.TimeoutConfig.MaxTimeToConsistency, true,
+				func(ctx context.Context) (bool, error) {
+					for i := range sampleCount {
+						pod, err := tcp.EchoSendOnce(ctx, gwAddr, perReqTimeout)
+						if err != nil {
+							tlog.Logf(t, "TCP echo sample %d/%d failed, will retry: %v", i+1, sampleCount, err)
+							return false, nil
+						}
+						if strings.HasPrefix(pod, newerBackendPrefix) {
+							return false, fmt.Errorf("sample %d/%d reached newer route backend %q; only the oldest route should be attached", i+1, sampleCount, pod)
+						}
+						if !strings.HasPrefix(pod, olderBackendPrefix) {
+							return false, fmt.Errorf("sample %d/%d reached unexpected backend %q; expected pod from %q", i+1, sampleCount, pod, olderBackendPrefix)
+						}
+					}
+					return true, nil
+				})
+			if pollErr != nil {
+				t.Fatalf("TCP traffic verification failed: %v", pollErr)
 			}
 		})
 	},
