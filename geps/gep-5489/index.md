@@ -52,7 +52,7 @@ Out of scope for this GEP:
 
 ### The problem
 
-Applications, and AI agents above all, need managed and audited access to destinations outside the cluster: model providers, MCP servers, SaaS APIs, package registries. Implementations already use `Gateway` for this, each in its own way, and the API says nothing about it.
+Applications, and AI agents above all, need managed and audited access to destinations outside the cluster: model providers, MCP servers, SaaS APIs, package registries. Some Implementations already use `Gateway` for this, each in its own way, and the API says nothing about it.
 
 Since GEP-4747 was split, two building blocks have landed: [GEP-4894](../gep-4894/index.md) `Backend` (Experimental, with an Extended `ExternalHostname` type for external destinations) and [GEP-5093](../gep-5093/index.md) address `routability` (Experimental, with a `Cluster` value so that a Gateway can request and report a cluster-internal address).
 
