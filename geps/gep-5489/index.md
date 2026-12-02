@@ -11,7 +11,7 @@ title: "GEP-5489: Gateways for egress"
 
 ## TL;DR
 
-Agree that a `Gateway` can be used for egress, and add an optional `direction` field to `Gateway` so that egress Gateways are explicit and discoverable. Define the two egress models of a Gateway: a **reverse proxy**, where Routes select pre-declared external destinations, and a **forward proxy**, where the Gateway itself is the proxy and needs no Routes. Authorization is the subject of a separate proposal; implementations can also offer their own authorization.
+Agree that a `Gateway` can be used for egress, and add an optional `direction` field to `Gateway` so that egress Gateways are explicit and discoverable. Define the two egress models of a Gateway: a **reverse proxy**, where Routes select pre-declared external destinations, and a **forward proxy**, where the Gateway itself is the proxy and needs no static routes. Authorization is the subject of a separate proposal; implementations can also offer their own authorization.
 
 ## Goals
 
@@ -19,7 +19,7 @@ Agree that a `Gateway` can be used for egress, and add an optional `direction` f
 * Make the traffic direction of a `Gateway` an explicit, portable property: a Gateway that declares a direction handles only that direction.
 * Let users, agents and other tools find egress Gateways (and their cluster-internal addresses, via [GEP-5093](../gep-5093/index.md)) from the Gateway resource alone. This answers the user story [raised on PR #4746](https://github.com/kubernetes-sigs/gateway-api/pull/4746#issuecomment-4349943298): "As a user who wishes to use an Egress Gateway, how do I tell which Gateways are for egress?"
 * Define **reverse-proxy egress**: an egress Gateway whose `HTTPRoute`s select declared external destinations. The Gateway processes requests as an ingress Gateway does, and the destinations are `Backend` resources of type `ExternalHostname` ([GEP-4894](../gep-4894/index.md)).
-* Define **forward-proxy egress**: an egress Gateway that is itself a forward proxy. The destination comes from the request, and users create no Route or backend to represent the proxy or its destinations.
+* Define **forward-proxy egress**: an egress Gateway that is itself a forward proxy. The destination comes from the request, and users declare no destination ahead of time: no static route and no backend per destination.
 
 ## Non-Goals
 
@@ -37,7 +37,7 @@ Out of scope for this GEP:
 * Gateways that handle both ingress and egress (mixed Gateways). This GEP standardizes Gateways that declare one direction.
 * `TLSRoute`, `TCPRoute` and `UDPRoute` on egress Gateways, and TLS passthrough. Whether reverse-proxy egress covers `GRPCRoute` is an open question (see [Open questions](#open-questions)).
 * A listener that terminates TLS for an external hostname (TLS interception).
-* Changing the behavior of any existing Gateway. The new `direction` field is optional, and Gateways that do not set it behave as they do today.
+* Changing the behavior of existing ingress Gateways. The new `direction` field is optional. What a Gateway that does not set it is allowed to do is an open question (see [Open questions](#open-questions)).
 * A portable API for modifying requests on a forward-proxy Gateway (for example rewriting the Host from a custom header). Some implementations do this with Route filters today and MAY keep offering it as implementation-specific behavior.
 
 ## Introduction/Overview
@@ -52,7 +52,7 @@ Out of scope for this GEP:
 
 ### The problem
 
-Applications, and AI agents above all, need managed and audited access to destinations outside the cluster: model providers, MCP servers, SaaS APIs, package registries. Some Implementations already use `Gateway` for this, each in its own way, and the API says nothing about it.
+Applications, and AI agents above all, need managed and audited access to destinations outside the cluster: model providers, MCP servers, SaaS APIs, package registries. Some implementations already use `Gateway` for this, each in its own way, and the API says nothing about it.
 
 Since GEP-4747 was split, two building blocks have landed: [GEP-4894](../gep-4894/index.md) `Backend` (Experimental, with an Extended `ExternalHostname` type for external destinations) and [GEP-5093](../gep-5093/index.md) address `routability` (Experimental, with a `Cluster` value so that a Gateway can request and report a cluster-internal address).
 
@@ -76,9 +76,8 @@ This GEP proposes the use of the `Gateway` resource for egress, with:
 |  | Reverse-proxy egress | Forward-proxy egress |
 | :---- | :---- | :---- |
 | What represents the proxy | The `Gateway` | The `Gateway` |
-| What represents destinations | `HTTPRoute`s + `Backend` of type `ExternalHostname` ([GEP-4894](../gep-4894/index.md)) | Nothing: the destination comes from the request |
-| Routes | Required: one per destination or group of destinations | Not needed |
-| What limits where traffic can go | The set of Routes | Policy attached to the Gateway |
+| What represents destinations | `Backend` of type `ExternalHostname` ([GEP-4894](../gep-4894/index.md)) | No per-destination backend resource |
+| Routes | Required: one per destination or group of destinations | A new policy or route type, TBD in a separate GEP |
 | Fits | Known, curated destinations | Open-ended destinations (agents, general-purpose workloads) |
 
 #### Reverse-proxy egress
@@ -100,9 +99,9 @@ This GEP proposes the use of the `Gateway` resource for egress, with:
     * In both forms the destination host is either a DNS name or an IP address literal. The Gateway accepts both.
     * The behavior for other requests (e.g. absolute-form requests with an `https://` target) is implementation-specific.
 * Before this GEP reaches Experimental, it will define the remaining details of this behavior, such as error responses.
-* The Gateway forwards traffic without a Route or a backend: a forward proxy has no per-destination configuration for them to express.
-* Policy attached to the Gateway restricts which clients may reach which destinations. That policy is either a standard policy, which a follow-up to the present GEP is to define (see [Future work](#future-work)), or an implementation-specific one. An implementation that supports forward-proxy egress SHOULD offer some form of authorization for it. Whether the Gateway forwards requests when no policy is attached is an open question (see [Open questions](#open-questions)).
-* Whether the Gateway can reach destinations inside the cluster is implementation-specific. This GEP standardizes behavior for external destinations.
+* Users create no backend resource per destination: the destination comes from each request, so there is nothing to declare ahead of time.
+* Authorization configuration restricts which clients may reach which destinations. It is expressed through a standard resource, a new policy or route type that a follow-up to the present GEP is to define (see [Future work](#future-work)), or through an implementation-specific one. An implementation that supports forward-proxy egress SHOULD offer some form of authorization for it. Whether the Gateway forwards requests when no authorization is configured is an open question (see [Open questions](#open-questions)).
+* Reaching destinations inside the cluster through an egress Gateway (hairpinning) is a valid use case. Its behavior is currently unspecified and can be defined in the future. This GEP standardizes behavior for external destinations.
 * The listener of a forward-proxy Gateway sets no `hostname`. The behavior of a listener with a `hostname` is implementation-specific.
 * The existing HTTPRoute text, "When no rules matching a request have been successfully attached to the parent a request is coming from, a HTTP 404 status code MUST be returned", dates from when Gateway API covered only ingress. This GEP clarifies that the text describes route-based request processing and does not apply to an egress Gateway operating as a forward proxy.
 * This GEP does not forbid Routes on a forward-proxy Gateway. An implementation MAY let users attach Routes to it for implementation-specific purposes. Those Routes are outside the forward-proxy model that this GEP standardizes.
@@ -119,13 +118,13 @@ This GEP proposes the use of the `Gateway` resource for egress, with:
 
 A way to mark a Gateway as an egress Gateway has been requested in review of the earlier proposals (comments on PR #4746: [1](https://github.com/kubernetes-sigs/gateway-api/pull/4746#issuecomment-4349943298), [2](https://github.com/kubernetes-sigs/gateway-api/pull/4746#discussion_r3111659210); on PR #4749: [3](https://github.com/kubernetes-sigs/gateway-api/pull/4749#issuecomment-4412210184)). A field on `Gateway` does this without a new resource kind ([GEP-4748](https://github.com/kubernetes-sigs/gateway-api/issues/4748)), which would duplicate the whole Gateway API surface.
 
-Some implementations let one Gateway serve both directions. Gateways that leave the `direction` field unset can keep doing that as implementation-specific behavior. Such mixed Gateways are out of scope: this GEP defines portable meaning for Gateways that declare one direction.
+Some implementations let one Gateway serve both directions. Such mixed ingress-egress Gateways are out of scope: this GEP defines portable meaning for Gateways that declare one direction. Whether a Gateway that leaves the `direction` field unset may handle egress at all, and how/if implementations could keep offering mixed ingress-egress Gateways, is an open question (see [Open questions](#open-questions)).
 
-### Why forward-proxy egress needs no Routes
+### Why forward-proxy egress needs no static routes
 
-* **The Gateway already models a proxy.** Listeners, addresses and TLS settings describe where and how clients connect. A forward proxy needs nothing more: it has no set of backends to choose between, so a Route would have nothing to route.
-* **A forward proxy leaves no destination for a Route to declare.** In reverse-proxy egress, a Route and its `Backend` declare each destination, so the set of Routes is the allowlist. A forward proxy accepts any destination. The decision that remains is which clients may reach which destinations, and it usually depends on the caller's identity, which Route matches cannot express. Policy attached to the Gateway expresses it, with the same mechanism as for ingress and mesh.
-* **It keeps the two models easy to tell apart.** A Gateway with Routes reaches what its Routes name. A Gateway without Routes reaches what policy allows.
+* **The Gateway already models a proxy.** Listeners, addresses and TLS settings describe where and how clients connect. A forward proxy has no set of backends to choose between, so there is no per-destination routing to configure.
+* **A forward proxy leaves no destination to declare.** In reverse-proxy egress, a Route and its `Backend` declare each destination, so the set of Routes is the allowlist. A forward proxy accepts any destination. The decision that remains is which clients may reach which destinations. It usually depends on the caller's identity, which `HTTPRoute` matches cannot express, and it is the subject of the follow-up on authorization (see [Future work](#future-work)).
+* **It keeps the two models easy to tell apart.** In reverse-proxy egress, a Route and its `Backend` declare each reachable destination. In forward-proxy egress, no destination is declared one by one: authorization configuration decides what is reachable.
 
 ### Forward proxies configured through Routes today
 
@@ -155,15 +154,15 @@ spec:
     port: 3128
 ```
 
-This Gateway is a complete forward proxy with no Route attached. A reverse-proxy egress Gateway sets `model: ReverseProxy` and has Routes attached.
+This Gateway is a forward proxy: it has no static route and no per-destination backend. A reverse-proxy egress Gateway sets `model: ReverseProxy` and has Routes attached.
 
 Intended semantics:
 
-* The `direction` field is optional. When it is unset, behavior is implementation-specific, so existing Gateways behave as before.
-* A Gateway with a direction handles only that direction on all of its listeners.
+* The `direction` field is optional. Whether a Gateway that leaves it unset is limited to ingress is an open question (see [Open questions](#open-questions)).
+* A Gateway that sets the `direction` field handles only that direction, on all of its listeners. In particular, a Gateway with `direction: Ingress` MUST NOT forward traffic from workloads in the cluster to destinations on the internet, and a Gateway with `direction: Egress` MUST NOT forward traffic from clients on the internet to workloads in the cluster. For the first requirement, a Gateway with `direction: Ingress` does not accept Routes that reference an external `Backend` ([GEP-4894](../gep-4894/index.md)). How an implementation reports configuration that would break these requirements, and the conformance tests for them, are to be defined before Experimental.
 * An implementation that does not support the requested direction for a given GatewayClass rejects the Gateway through status conditions.
 * A GatewayClass MAY support only some `direction`s or only some egress `model`s. For example, an implementation can offer separate GatewayClasses for ingress and egress.
-* An `Egress` Gateway SHOULD have addresses that are not reachable from the internet (for example `routability: Cluster`).
+* Every address of an `Egress` Gateway MUST be unreachable from the internet (for example `routability: Cluster`). Support for `routability: Cluster` is not a prerequisite for supporting egress. Implementations can specify implementation-specific `routability` values for addresses unreachable from the internet, for egress conformance purposes.
 * A Gateway with `direction: Egress` selects its egress model in `egress.model`. The model applies to the whole Gateway. An implementation that does not support the requested model for a given GatewayClass rejects the Gateway through status conditions.
 * The listeners of an egress Gateway use the existing `HTTP` or `HTTPS` protocols in both models. The listener protocol describes the connection between the client and the Gateway, not the scheme of the destination.
 * On an `ExplicitForwardProxy` Gateway, an `HTTP` listener accepts `CONNECT` requests and absolute-form requests with an `http://` target. Whether `HTTPS` listeners are part of the conformance feature is an open question (see [Open questions](#open-questions)).
@@ -178,7 +177,7 @@ Unchanged. `Ingress` makes today's semantics explicit.
 
 ### Gateway for mesh (east-west)
 
-Unchanged. Gateways that some meshes use as waypoints or east-west gateways are neither ingress nor egress Gateways, and they leave the `direction` field unset (see [Open questions](#open-questions)).
+Gateways that some meshes use as waypoints or east-west gateways are neither ingress nor egress Gateways. Whether they leave the `direction` field unset or set an implementation-specific value is an open question (see [Open questions](#open-questions)).
 
 ## Conformance details
 
@@ -186,7 +185,7 @@ To be completed before Experimental. The intent is two features with Extended su
 
 ## Future work
 
-Authorization is the follow-up to the present GEP. In forward-proxy egress, a policy attached to the Gateway decides where traffic may go. Candidates for a standard policy include an extension of [GEP-3779](../gep-3779/index.md) to Gateways and the [kube-agentic-networking `AccessPolicy`](https://github.com/kubernetes-sigs/kube-agentic-networking/blob/main/api/v1alpha1/accesspolicy_types.go). Choosing or defining one is out of scope here.
+Authorization is the follow-up to the present GEP. In forward-proxy egress, authorization configuration decides where traffic may go. Whether it takes the form of a policy or of a new route type is to be decided there. Candidates include an extension of [GEP-3779](../gep-3779/index.md) to Gateways and the [kube-agentic-networking `AccessPolicy`](https://github.com/kubernetes-sigs/kube-agentic-networking/blob/main/api/v1alpha1/accesspolicy_types.go). Choosing or defining one is out of scope here.
 
 ## Alternatives
 
@@ -210,7 +209,7 @@ Existing implementations ([Envoy Gateway](https://github.com/envoyproxy/gateway/
 2. **A dynamic backend names no destination.** In [GEP-4894](../gep-4894/index.md), a `Backend` describes how the Gateway connects to a destination: its address, port and TLS settings. A dynamic backend has none of these, because the destination comes from each request. It configures how the proxy behaves, which is the role of the Gateway.
 3. **Limiting destinations is authorization.** Route matches cover request attributes and cannot refer to the caller's identity, so "workload A may reach X, workload B may reach Y" needs a policy in any case. Envoy Gateway's own documentation points to `SecurityPolicy` authorization for restricting destinations of its dynamic resolver; agentgateway's documentation likewise advises to "restrict clients with an authorization policy".
 4. **Ownership.** With a catch-all Route to a dynamic backend, creating a Route is what opens egress to arbitrary destinations, which makes RBAC on Routes the security boundary. Gateway API delegates Route creation to Ana, while egress filtering should be owned by Chihiro.
-5. **Complexity for users.** Users would configure a Gateway, a Route and a backend of a new destination-less type, and still need an authorization policy for identity-based control. The model proposed here needs only the Gateway and the authorization policy.
+5. **Complexity for users.** Users would configure a Gateway, a Route and a backend of a new destination-less type, and still need authorization configuration for identity-based control. The model proposed here needs only the Gateway and the authorization configuration.
 6. **API fragmentation and redundancy.** The new destination-less backend type would be specific to forward proxies. It would add an API type with a single use, and it would repeat what the `egress.model` field of the Gateway already says.
 
 This model gives up Route filters that modify requests on their way through a forward proxy (for example Envoy Gateway's host rewriting from a custom header). For `CONNECT` tunnels to `https://` destinations, filters (and rule matches beyond hostname) have no inner HTTP request to access unless the proxy intercepts TLS. The same functionality can be configured at the Gateway level, through an implementation-specific API or a future standard one (see [Non-Goals](#non-goals)). This GEP does not forbid Routes on a forward-proxy Gateway, so Route filters on it remain implementation-specific.
@@ -219,10 +218,11 @@ This model gives up Route filters that modify requests on their way through a fo
 
 1. **Names and values.** `direction`, `trafficDirection` or `type`? Should the field accept only `Ingress` and `Egress`, or also implementation-specific values with a domain prefix, as `routability` does in [GEP-5093](../gep-5093/index.md)? Prefixed values would let implementations label Gateways that are neither, such as mesh waypoints. What should the `egress.model` field and its values be called, and should the field accept implementation-specific values with a domain prefix as well?
 2. **Mutability.** Should Gateway API make the `direction` field and the `egress.model` field immutable once set, allow only `unset → value`, or leave mutability to implementations?
-3. **Default without a policy.** Should a forward-proxy Gateway with no policy attached forward requests (allow-by-default) or reject them (deny-by-default)? With allow-by-default, conformance tests can run without an authorization policy.
+3. **Default without authorization.** Should a forward-proxy Gateway with no authorization configured forward requests (allow-by-default) or reject them (deny-by-default)? With allow-by-default, conformance tests can run without authorization configuration.
 4. **TLS to the Gateway.** Should the forward-proxy conformance feature cover `HTTPS` listeners (TLS between the client and the Gateway) or only `HTTP` listeners?
 5. **A feature for the `direction` field alone.** The two conformance features cover the `direction` field only for implementations that support an egress model. Is a third feature needed just for the field, possibly with Core support, so that an implementation without egress support is tested for rejecting `direction: Egress` rather than treating the Gateway as an ingress Gateway? Should that feature also cover status that reports the effective direction of Gateways that leave the `direction` field unset?
 6. **`GRPCRoute` in reverse-proxy egress.** Should this GEP cover reverse-proxy egress with `GRPCRoute`s or should it be a separate GEP? This may depend on the progress with the `GRPC` value of the `Protocol` field of the `Backend` resource.
+7. **Gateways without a direction.** Should a Gateway that leaves the `direction` field unset be limited to ingress, so that egress always requires `direction: Egress`? This would change behavior for implementations that already use unmarked Gateways for egress or for both directions. A possible compromise combines it with implementation-specific values (question 1): an unset field means ingress only, and an implementation that supports Gateways serving both directions, or mesh waypoints, offers them under its own value with a domain prefix (for example `example.com/IngressAndEgress`). Such Gateways stay implementation-specific, and the resource states what they are.
 
 ## References
 
@@ -236,4 +236,4 @@ This model gives up Route filters that modify requests on their way through a fo
 * [kube-agentic-networking `AccessPolicy`](https://github.com/kubernetes-sigs/kube-agentic-networking/blob/main/api/v1alpha1/accesspolicy_types.go)
 * [WG AI Gateway egress proposal](https://github.com/kubernetes-sigs/wg-ai-gateway/blob/main/proposals/10-egress-gateways.md): Egress Gateways (reverse-proxy egress model)
 * [Istio egress gateway](https://github.com/istio/istio.io/blob/master/content/en/docs/tasks/traffic-management/egress/egress-gateway/index.md): reverse-proxy egress with Routes and `ServiceEntry`
-* Forward proxies configured through Routes: [Envoy Gateway](https://github.com/envoyproxy/gateway/blob/main/site/content/en/latest/tasks/traffic/backend.md#dynamic-forward-proxy), [agentgateway](https://github.com/agentgateway/website/blob/main/assets/agw-docs/pages/traffic-management/dfp.md)
+* Forward proxies configured through Routes pointing to a single "dynamic" backend: [Envoy Gateway](https://github.com/envoyproxy/gateway/blob/main/site/content/en/latest/tasks/traffic/backend.md#dynamic-forward-proxy), [agentgateway](https://github.com/agentgateway/website/blob/main/assets/agw-docs/pages/traffic-management/dfp.md)
