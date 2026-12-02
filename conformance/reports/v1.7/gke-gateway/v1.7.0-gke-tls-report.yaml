@@ -1,0 +1,25 @@
+apiVersion: gateway.networking.k8s.io/v1
+date: "2026-12-01T16:43:43Z"
+gatewayAPIChannel: standard
+gatewayAPIVersion: v1.7.0
+implementation:
+  contact:
+  - gke-gateway-dev@google.com
+  organization: GKE
+  project: gke-gateway
+  url: https://cloud.google.com/kubernetes-engine/docs/concepts/gateway-api
+  version: 1.37.2-gke.1344000
+kind: ConformanceReport
+mode: default
+profiles:
+- core:
+    result: partial
+    skippedTests:
+    - GatewayPreserveForeignConditions
+    - GatewaySecretMissingReferenceGrant
+    statistics:
+      Failed: 0
+      Passed: 19
+      Skipped: 2
+  name: GATEWAY-TLS
+  summary: Core tests partially succeeded with 2 test skips. Extended tests succeeded.
