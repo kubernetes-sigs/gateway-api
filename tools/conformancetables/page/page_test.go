@@ -71,3 +71,27 @@ func TestRenderPageV10(t *testing.T) {
 		t.Error("Mode column should be dropped for v1.0.0")
 	}
 }
+
+func TestBuildGroupsSortsBySemver(t *testing.T) {
+	rows := []loader.Row{
+		{ReleaseDir: "v1.10.0"},
+		{ReleaseDir: "v1.9.0"},
+		{ReleaseDir: "v1.10.1"},
+	}
+
+	groups := BuildGroups(rows)
+
+	if len(groups) != 2 {
+		t.Fatalf("expected 2 groups, got %d", len(groups))
+	}
+
+	if groups[0].Minor != "v1.9" || groups[0].Latest != "v1.9.0" {
+		t.Errorf("first group = (%s, %s), want (v1.9, v1.9.0)",
+			groups[0].Minor, groups[0].Latest)
+	}
+
+	if groups[1].Minor != "v1.10" || groups[1].Latest != "v1.10.1" {
+		t.Errorf("second group = (%s, %s), want (v1.10, v1.10.1)",
+			groups[1].Minor, groups[1].Latest)
+	}
+}

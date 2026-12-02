@@ -23,8 +23,8 @@ import (
 
 	"golang.org/x/mod/semver"
 
+	"sigs.k8s.io/gateway-api/tools/conformancetables/features"
 	"sigs.k8s.io/gateway-api/tools/conformancetables/loader"
-	"sigs.k8s.io/gateway-api/tools/conformancetables/logic"
 
 	v1 "sigs.k8s.io/gateway-api/conformance/apis/v1"
 )
@@ -139,17 +139,17 @@ func BuildTable(rows []loader.Row, dropCore, dropMode bool) Table {
 			continue
 		}
 		for _, f := range r.Profile.Extended.SupportedFeatures {
-			names[logic.ProcessFeatureName(f)] = true
+			names[features.ProcessFeatureName(f)] = true
 		}
 		for _, f := range r.Profile.Extended.UnsupportedFeatures {
-			names[logic.ProcessFeatureName(f)] = true
+			names[features.ProcessFeatureName(f)] = true
 		}
 	}
-	var features []string
+	var featureNames []string
 	for n := range names {
-		features = append(features, n)
+		featureNames = append(featureNames, n)
 	}
-	sort.Strings(features)
+	sort.Strings(featureNames)
 
 	header := []string{"Organization", "Project", "Version"}
 	if !dropMode {
@@ -159,14 +159,14 @@ func BuildTable(rows []loader.Row, dropCore, dropMode bool) Table {
 	if !dropCore {
 		header = append(header, "Core")
 	}
-	header = append(header, features...)
+	header = append(header, featureNames...)
 
 	t := Table{Header: header}
 	for _, r := range rows {
 		supported := map[string]bool{}
 		if r.Profile.Extended != nil {
 			for _, f := range r.Profile.Extended.SupportedFeatures {
-				supported[logic.ProcessFeatureName(f)] = true
+				supported[features.ProcessFeatureName(f)] = true
 			}
 		}
 		row := []string{r.Organization, r.Project, r.Version}
@@ -177,7 +177,7 @@ func BuildTable(rows []loader.Row, dropCore, dropMode bool) Table {
 		if !dropCore {
 			row = append(row, coreCell(r.Profile.Core))
 		}
-		for _, f := range features {
+		for _, f := range featureNames {
 			if supported[f] {
 				row = append(row, yes)
 			} else {
