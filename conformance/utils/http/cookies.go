@@ -21,7 +21,12 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"testing"
 	"time"
+
+	"sigs.k8s.io/gateway-api/conformance/utils/config"
+	"sigs.k8s.io/gateway-api/conformance/utils/roundtripper"
+	"sigs.k8s.io/gateway-api/conformance/utils/tlog"
 )
 
 // CookieInfo holds the parsed name, value, and attributes of a Set-Cookie header.
@@ -114,4 +119,76 @@ func (c *CookieInfo) GetExpires() (time.Time, bool) {
 		return time.Time{}, false
 	}
 	return t, true
+}
+
+// AssertSessionAttributes verifies that the cookie conforms to GEP-1619 session
+// cookie requirements: no Expires attribute, no Max-Age attribute, and Path=/.
+func (c *CookieInfo) AssertSessionAttributes(t *testing.T) {
+	t.Helper()
+	if c.HasAttribute("Expires") {
+		t.Errorf("session cookie must not have an Expires attribute, got attributes: %v", c.Attributes)
+	}
+	if c.HasAttribute("Max-Age") {
+		t.Errorf("session cookie must not have a Max-Age attribute, got attributes: %v", c.Attributes)
+	}
+	if p, ok := c.Attributes["path"]; !ok || p != "/" {
+		t.Errorf("session cookie must have Path=/, got attributes: %v", c.Attributes)
+	}
+}
+
+// AssertPermanentInRange verifies that the cookie carries a Max-Age or Expires
+// attribute whose value falls within [expectedSecs-toleranceSecs,
+// expectedSecs+toleranceSecs]. It fails the test if neither attribute is present.
+func (c *CookieInfo) AssertPermanentInRange(t *testing.T, expectedSecs, toleranceSecs int64) {
+	t.Helper()
+	lo := expectedSecs - toleranceSecs
+	hi := expectedSecs + toleranceSecs
+
+	if maxAge, ok := c.GetMaxAge(); ok {
+		if maxAge < lo || maxAge > hi {
+			t.Errorf("Max-Age must be between %d and %d, got %d", lo, hi, maxAge)
+		}
+		return
+	}
+
+	if expires, ok := c.GetExpires(); ok {
+		now := time.Now()
+		loT := now.Add(time.Duration(lo) * time.Second)
+		hiT := now.Add(time.Duration(hi) * time.Second)
+		if expires.Before(loT) || expires.After(hiT) {
+			t.Errorf("Expires must be between %v and %v, got %v", loT, hiT, expires)
+		}
+		return
+	}
+
+	t.Errorf("permanent cookie must have a Max-Age or Expires attribute, got attributes: %v", c.Attributes)
+}
+
+// AwaitHTTPResponseCookie drives AwaitConvergence until the response carries a
+// Set-Cookie header, then returns the parsed cookie and the backend pod name.
+func AwaitHTTPResponseCookie(t *testing.T, timeoutConfig config.TimeoutConfig, rt roundtripper.RoundTripper, req roundtripper.Request) (*CookieInfo, string) {
+	t.Helper()
+	var cookie *CookieInfo
+	var pod string
+	AwaitConvergence(t, timeoutConfig, func(elapsed time.Duration) bool {
+		cReq, cRes, err := rt.CaptureRoundTrip(req)
+		if err != nil {
+			tlog.Logf(t, "request failed: %v (after %v)", err, elapsed)
+			return false
+		}
+		if cRes.StatusCode != 200 {
+			tlog.Logf(t, "expected status 200, got %d (after %v)", cRes.StatusCode, elapsed)
+			return false
+		}
+		c, err := ExtractResponseCookie(http.Header(cRes.Headers))
+		if err != nil {
+			tlog.Logf(t, "no session cookie in response (after %v): %v", elapsed, err)
+			return false
+		}
+		cookie = c
+		pod = cReq.Pod
+		tlog.Logf(t, "session established: cookie=%s pod=%s attributes=%v", c.Name+"="+c.Value, pod, c.Attributes)
+		return true
+	})
+	return cookie, pod
 }

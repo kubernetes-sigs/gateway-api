@@ -17,11 +17,8 @@ limitations under the License.
 package tests
 
 import (
-	"net/http"
 	"net/url"
-	"strings"
 	"testing"
-	"time"
 
 	"k8s.io/apimachinery/pkg/types"
 
@@ -29,7 +26,6 @@ import (
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
 	"sigs.k8s.io/gateway-api/conformance/utils/roundtripper"
 	confsuite "sigs.k8s.io/gateway-api/conformance/utils/suite"
-	"sigs.k8s.io/gateway-api/conformance/utils/tlog"
 	"sigs.k8s.io/gateway-api/pkg/features"
 )
 
@@ -72,33 +68,14 @@ var XBackendSessionPersistenceCookiePathHTTPRoute = confsuite.ConformanceTest{
 			Headers: map[string][]string{},
 		}
 
-		var cookie *httputils.CookieInfo
-		httputils.AwaitConvergence(t, suite.TimeoutConfig, func(elapsed time.Duration) bool {
-			_, cRes, err := suite.RoundTripper.CaptureRoundTrip(req)
-			if err != nil {
-				tlog.Logf(t, "request failed: %v (after %v)", err, elapsed)
-				return false
-			}
-			if cRes.StatusCode != 200 {
-				tlog.Logf(t, "expected status 200, got %d (after %v)", cRes.StatusCode, elapsed)
-				return false
-			}
-			c, err := httputils.ExtractResponseCookie(http.Header(cRes.Headers))
-			if err != nil {
-				tlog.Logf(t, "no session cookie in response (after %v): %v", elapsed, err)
-				return false
-			}
-			cookie = c
-			tlog.Logf(t, "received Set-Cookie: %q attributes=%v", cRes.Headers["Set-Cookie"], cookie.Attributes)
-			return true
-		})
+		cookie, _ := httputils.AwaitHTTPResponseCookie(t, suite.TimeoutConfig, suite.RoundTripper, req)
 
 		pathVal, ok := cookie.Attributes["path"]
 		if !ok {
 			t.Errorf("session cookie must have a Path attribute, got attributes: %v", cookie.Attributes)
 			return
 		}
-		if !strings.EqualFold(pathVal, expectedCookiePath) {
+		if pathVal != expectedCookiePath {
 			t.Errorf("expected cookie Path=%q, got %q", expectedCookiePath, pathVal)
 		}
 	},

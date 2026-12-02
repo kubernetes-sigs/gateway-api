@@ -17,20 +17,15 @@ limitations under the License.
 package tests
 
 import (
-	"net/http"
-	"strings"
 	"testing"
-	"time"
 
 	"k8s.io/apimachinery/pkg/types"
 
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
-	httputils "sigs.k8s.io/gateway-api/conformance/utils/http"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
 	confsuite "sigs.k8s.io/gateway-api/conformance/utils/suite"
-	"sigs.k8s.io/gateway-api/conformance/utils/tlog"
 	"sigs.k8s.io/gateway-api/pkg/features"
 )
 
@@ -67,39 +62,14 @@ var XBackendSessionPersistenceCookiePathGRPCRoute = confsuite.ConformanceTest{
 			EchoRequest: &pb.EchoRequest{},
 		}
 
-		var cookie *httputils.CookieInfo
-		httputils.AwaitConvergence(t, suite.TimeoutConfig, func(elapsed time.Duration) bool {
-			client := &grpc.DefaultClient{}
-			defer client.Close()
-			resp, err := client.SendRPC(t, gwAddr, req, suite.TimeoutConfig.RequestTimeout)
-			if err != nil {
-				tlog.Logf(t, "RPC failed: %v (after %v)", err, elapsed)
-				return false
-			}
-			if resp.Headers == nil {
-				tlog.Logf(t, "nil response headers (after %v)", elapsed)
-				return false
-			}
-			h := make(http.Header)
-			for k, v := range *resp.Headers {
-				h[http.CanonicalHeaderKey(k)] = v
-			}
-			c, err := httputils.ExtractResponseCookie(h)
-			if err != nil {
-				tlog.Logf(t, "no session cookie in response (after %v): %v", elapsed, err)
-				return false
-			}
-			cookie = c
-			tlog.Logf(t, "received set-cookie: %v attributes=%v", resp.Headers.Get("set-cookie"), cookie.Attributes)
-			return true
-		})
+		cookie, _ := grpc.AwaitGRPCResponseCookie(t, suite.TimeoutConfig, gwAddr, req, suite.TimeoutConfig.RequestTimeout)
 
 		pathVal, ok := cookie.Attributes["path"]
 		if !ok {
 			t.Errorf("session cookie must have a Path attribute, got attributes: %v", cookie.Attributes)
 			return
 		}
-		if !strings.EqualFold(pathVal, expectedGRPCCookiePath) {
+		if pathVal != expectedGRPCCookiePath {
 			t.Errorf("expected cookie Path=%q, got %q", expectedGRPCCookiePath, pathVal)
 		}
 	},

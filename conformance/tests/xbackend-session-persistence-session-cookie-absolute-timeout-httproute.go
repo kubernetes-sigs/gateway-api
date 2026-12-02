@@ -17,7 +17,6 @@ limitations under the License.
 package tests
 
 import (
-	"net/http"
 	"net/url"
 	"testing"
 	"time"
@@ -42,6 +41,7 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.
 	Manifests:   []string{"tests/xbackend-session-persistence-session-cookie-absolute-timeout-httproute.yaml"},
 	Provisional: true,
 	Slow:        true,
+	Parallel:    true,
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportHTTPRoute,
@@ -76,33 +76,8 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.
 			Headers: map[string][]string{},
 		}
 
-		var firstCookie *httputils.CookieInfo
-		httputils.AwaitConvergence(t, suite.TimeoutConfig, func(elapsed time.Duration) bool {
-			_, cRes, err := suite.RoundTripper.CaptureRoundTrip(req)
-			if err != nil {
-				tlog.Logf(t, "request failed: %v (after %v)", err, elapsed)
-				return false
-			}
-			if cRes.StatusCode != 200 {
-				tlog.Logf(t, "expected status 200, got %d (after %v)", cRes.StatusCode, elapsed)
-				return false
-			}
-			c, err := httputils.ExtractResponseCookie(http.Header(cRes.Headers))
-			if err != nil {
-				tlog.Logf(t, "no session cookie in response (after %v): %v", elapsed, err)
-				return false
-			}
-			firstCookie = c
-			tlog.Logf(t, "initial session established: Set-Cookie=%q", cRes.Headers["Set-Cookie"])
-			return true
-		})
-
-		if firstCookie.HasAttribute("Expires") {
-			t.Errorf("session cookie with absoluteTimeout must not have an Expires attribute, got attributes: %v", firstCookie.Attributes)
-		}
-		if firstCookie.HasAttribute("Max-Age") {
-			t.Errorf("session cookie with absoluteTimeout must not have a Max-Age attribute, got attributes: %v", firstCookie.Attributes)
-		}
+		firstCookie, firstPod := httputils.AwaitHTTPResponseCookie(t, suite.TimeoutConfig, suite.RoundTripper, req)
+		firstCookie.AssertSessionAttributes(t)
 
 		tlog.Logf(t, "waiting %v for absoluteTimeout (%v) to elapse", waitAfterTimeout, sessionAbsoluteTimeout)
 		time.Sleep(waitAfterTimeout)
@@ -120,29 +95,30 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.
 			},
 		}
 
-		var newCookie *httputils.CookieInfo
-		httputils.AwaitConvergence(t, suite.TimeoutConfig, func(elapsed time.Duration) bool {
-			_, cRes, err := suite.RoundTripper.CaptureRoundTrip(expiredCookieReq)
-			if err != nil {
-				tlog.Logf(t, "post-timeout request failed: %v (after %v)", err, elapsed)
-				return false
-			}
-			if cRes.StatusCode != 200 {
-				tlog.Logf(t, "expected status 200, got %d (after %v)", cRes.StatusCode, elapsed)
-				return false
-			}
-			c, err := httputils.ExtractResponseCookie(http.Header(cRes.Headers))
-			if err != nil {
-				tlog.Logf(t, "no Set-Cookie after timeout (after %v): %v", elapsed, err)
-				return false
-			}
-			newCookie = c
-			tlog.Logf(t, "post-timeout Set-Cookie=%q", cRes.Headers["Set-Cookie"])
-			return true
-		})
+		newCookie, _ := httputils.AwaitHTTPResponseCookie(t, suite.TimeoutConfig, suite.RoundTripper, expiredCookieReq)
 
 		if newCookie.Value == firstCookie.Value {
 			t.Errorf("expected a new session cookie after absoluteTimeout, but got the same value %q", firstCookie.Value)
+		}
+
+		// Replay the expired cookie to confirm the session is no longer pinned.
+		// At least one of 10 requests must reach a different pod; if all go to
+		// firstPod the gateway is still honouring the expired session.
+		var sawDifferentPod bool
+		for i := 0; i < 10; i++ {
+			cReq, _, err := suite.RoundTripper.CaptureRoundTrip(expiredCookieReq)
+			if err != nil {
+				t.Errorf("replay request %d failed: %v", i+1, err)
+				continue
+			}
+			tlog.Logf(t, "replay request %d: pod=%s", i+1, cReq.Pod)
+			if cReq.Pod != firstPod {
+				sawDifferentPod = true
+				break
+			}
+		}
+		if !sawDifferentPod {
+			t.Errorf("expired cookie still pinning all requests to pod %q; expected load balancing after session expiry", firstPod)
 		}
 	},
 }

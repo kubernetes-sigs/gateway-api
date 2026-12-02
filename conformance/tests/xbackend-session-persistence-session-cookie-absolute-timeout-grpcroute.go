@@ -17,7 +17,6 @@ limitations under the License.
 package tests
 
 import (
-	"net/http"
 	"testing"
 	"time"
 
@@ -26,7 +25,6 @@ import (
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
-	httputils "sigs.k8s.io/gateway-api/conformance/utils/http"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
 	confsuite "sigs.k8s.io/gateway-api/conformance/utils/suite"
 	"sigs.k8s.io/gateway-api/conformance/utils/tlog"
@@ -43,6 +41,7 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutGRPCRoute = confsuite.
 	Manifests:   []string{"tests/xbackend-session-persistence-session-cookie-absolute-timeout-grpcroute.yaml"},
 	Provisional: true,
 	Slow:        true,
+	Parallel:    true,
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportGRPCRoute,
@@ -71,39 +70,8 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutGRPCRoute = confsuite.
 			EchoRequest: &pb.EchoRequest{},
 		}
 
-		var firstCookie *httputils.CookieInfo
-		httputils.AwaitConvergence(t, suite.TimeoutConfig, func(elapsed time.Duration) bool {
-			client := &grpc.DefaultClient{}
-			defer client.Close()
-			resp, err := client.SendRPC(t, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout)
-			if err != nil {
-				tlog.Logf(t, "RPC failed: %v (after %v)", err, elapsed)
-				return false
-			}
-			if resp.Headers == nil {
-				tlog.Logf(t, "nil response headers (after %v)", elapsed)
-				return false
-			}
-			h := make(http.Header)
-			for k, v := range *resp.Headers {
-				h[http.CanonicalHeaderKey(k)] = v
-			}
-			c, err := httputils.ExtractResponseCookie(h)
-			if err != nil {
-				tlog.Logf(t, "no session cookie in response (after %v): %v", elapsed, err)
-				return false
-			}
-			firstCookie = c
-			tlog.Logf(t, "initial session established: set-cookie=%v", resp.Headers.Get("set-cookie"))
-			return true
-		})
-
-		if firstCookie.HasAttribute("Expires") {
-			t.Errorf("session cookie with absoluteTimeout must not have an Expires attribute, got attributes: %v", firstCookie.Attributes)
-		}
-		if firstCookie.HasAttribute("Max-Age") {
-			t.Errorf("session cookie with absoluteTimeout must not have a Max-Age attribute, got attributes: %v", firstCookie.Attributes)
-		}
+		firstCookie, firstPod := grpc.AwaitGRPCResponseCookie(t, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout)
+		firstCookie.AssertSessionAttributes(t)
 
 		tlog.Logf(t, "waiting %v for absoluteTimeout (%v) to elapse", waitAfterTimeout, sessionAbsoluteTimeout)
 		time.Sleep(waitAfterTimeout)
@@ -117,35 +85,37 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutGRPCRoute = confsuite.
 			},
 		}
 
-		var newCookie *httputils.CookieInfo
-		httputils.AwaitConvergence(t, suite.TimeoutConfig, func(elapsed time.Duration) bool {
-			client := &grpc.DefaultClient{}
-			defer client.Close()
-			resp, err := client.SendRPC(t, gwAddr, expiredCookieReq, suite.TimeoutConfig.RequestTimeout)
-			if err != nil {
-				tlog.Logf(t, "post-timeout RPC failed: %v (after %v)", err, elapsed)
-				return false
-			}
-			if resp.Headers == nil {
-				tlog.Logf(t, "nil response headers (after %v)", elapsed)
-				return false
-			}
-			h := make(http.Header)
-			for k, v := range *resp.Headers {
-				h[http.CanonicalHeaderKey(k)] = v
-			}
-			c, err := httputils.ExtractResponseCookie(h)
-			if err != nil {
-				tlog.Logf(t, "no Set-Cookie after timeout (after %v): %v", elapsed, err)
-				return false
-			}
-			newCookie = c
-			tlog.Logf(t, "post-timeout set-cookie=%v", resp.Headers.Get("set-cookie"))
-			return true
-		})
+		newCookie, _ := grpc.AwaitGRPCResponseCookie(t, suite.TimeoutConfig, gwAddr, expiredCookieReq, suite.TimeoutConfig.RequestTimeout)
 
 		if newCookie.Value == firstCookie.Value {
 			t.Errorf("expected a new session cookie after absoluteTimeout, but got the same value %q", firstCookie.Value)
+		}
+
+		// Replay the expired cookie to confirm the session is no longer pinned.
+		// At least one of 10 requests must reach a different pod; if all go to
+		// firstPod the gateway is still honouring the expired session.
+		var sawDifferentPod bool
+		for i := 0; i < 10; i++ {
+			c := &grpc.DefaultClient{}
+			resp, err := c.SendRPC(t, gwAddr, expiredCookieReq, suite.TimeoutConfig.RequestTimeout)
+			c.Close()
+			if err != nil {
+				t.Errorf("replay request %d failed: %v", i+1, err)
+				continue
+			}
+			if resp.Response == nil || resp.Response.GetAssertions() == nil || resp.Response.GetAssertions().GetContext() == nil {
+				t.Errorf("replay request %d: empty response assertions", i+1)
+				continue
+			}
+			pod := resp.Response.GetAssertions().GetContext().GetPod()
+			tlog.Logf(t, "replay request %d: pod=%s", i+1, pod)
+			if pod != firstPod {
+				sawDifferentPod = true
+				break
+			}
+		}
+		if !sawDifferentPod {
+			t.Errorf("expired cookie still pinning all requests to pod %q; expected load balancing after session expiry", firstPod)
 		}
 	},
 }

@@ -17,16 +17,13 @@ limitations under the License.
 package tests
 
 import (
-	"net/http"
 	"testing"
-	"time"
 
 	"k8s.io/apimachinery/pkg/types"
 
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
-	httputils "sigs.k8s.io/gateway-api/conformance/utils/http"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
 	confsuite "sigs.k8s.io/gateway-api/conformance/utils/suite"
 	"sigs.k8s.io/gateway-api/conformance/utils/tlog"
@@ -62,45 +59,8 @@ var XBackendSessionPersistenceCookieGRPCRoute = confsuite.ConformanceTest{
 			EchoRequest: &pb.EchoRequest{},
 		}
 
-		var cookie *httputils.CookieInfo
-		var firstPod string
-		httputils.AwaitConvergence(t, suite.TimeoutConfig, func(elapsed time.Duration) bool {
-			client := &grpc.DefaultClient{}
-			defer client.Close()
-			resp, err := client.SendRPC(t, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout)
-			if err != nil {
-				tlog.Logf(t, "RPC failed: %v (after %v)", err, elapsed)
-				return false
-			}
-			if resp.Headers == nil {
-				tlog.Logf(t, "nil response headers (after %v)", elapsed)
-				return false
-			}
-			h := make(http.Header)
-			for k, v := range *resp.Headers {
-				h[http.CanonicalHeaderKey(k)] = v
-			}
-			c, err := httputils.ExtractResponseCookie(h)
-			if err != nil {
-				tlog.Logf(t, "no session cookie in response (after %v): %v", elapsed, err)
-				return false
-			}
-			if resp.Response == nil || resp.Response.GetAssertions() == nil || resp.Response.GetAssertions().GetContext() == nil {
-				tlog.Logf(t, "empty response assertions (after %v)", elapsed)
-				return false
-			}
-			cookie = c
-			firstPod = resp.Response.GetAssertions().GetContext().GetPod()
-			tlog.Logf(t, "session established: set-cookie=%v pod=%s attributes=%v", resp.Headers.Get("set-cookie"), firstPod, cookie.Attributes)
-			return true
-		})
-
-		if cookie.HasAttribute("Expires") {
-			t.Errorf("session cookie must not have an Expires attribute, got attributes: %v", cookie.Attributes)
-		}
-		if cookie.HasAttribute("Max-Age") {
-			t.Errorf("session cookie must not have a Max-Age attribute, got attributes: %v", cookie.Attributes)
-		}
+		cookie, firstPod := grpc.AwaitGRPCResponseCookie(t, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout)
+		cookie.AssertSessionAttributes(t)
 
 		// Verify stickiness: each sticky request uses a fresh connection so routing
 		// is driven by the cookie metadata, not connection-level affinity.

@@ -17,10 +17,8 @@ limitations under the License.
 package tests
 
 import (
-	"net/http"
 	"net/url"
 	"testing"
-	"time"
 
 	"k8s.io/apimachinery/pkg/types"
 
@@ -67,35 +65,8 @@ var XBackendSessionPersistenceCookieHTTPRoute = confsuite.ConformanceTest{
 			Headers: map[string][]string{},
 		}
 
-		var cookie *httputils.CookieInfo
-		var firstPod string
-		httputils.AwaitConvergence(t, suite.TimeoutConfig, func(elapsed time.Duration) bool {
-			cReq, cRes, err := suite.RoundTripper.CaptureRoundTrip(req)
-			if err != nil {
-				tlog.Logf(t, "request failed: %v (after %v)", err, elapsed)
-				return false
-			}
-			if cRes.StatusCode != 200 {
-				tlog.Logf(t, "expected status 200, got %d (after %v)", cRes.StatusCode, elapsed)
-				return false
-			}
-			c, err := httputils.ExtractResponseCookie(http.Header(cRes.Headers))
-			if err != nil {
-				tlog.Logf(t, "no session cookie in response (after %v): %v", elapsed, err)
-				return false
-			}
-			cookie = c
-			firstPod = cReq.Pod
-			tlog.Logf(t, "session established: Set-Cookie=%q pod=%s attributes=%v", cRes.Headers["Set-Cookie"], firstPod, cookie.Attributes)
-			return true
-		})
-
-		if cookie.HasAttribute("Expires") {
-			t.Errorf("session cookie must not have an Expires attribute, got attributes: %v", cookie.Attributes)
-		}
-		if cookie.HasAttribute("Max-Age") {
-			t.Errorf("session cookie must not have a Max-Age attribute, got attributes: %v", cookie.Attributes)
-		}
+		cookie, firstPod := httputils.AwaitHTTPResponseCookie(t, suite.TimeoutConfig, suite.RoundTripper, req)
+		cookie.AssertSessionAttributes(t)
 
 		stickyReq := roundtripper.Request{
 			T:      t,

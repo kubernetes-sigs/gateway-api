@@ -17,6 +17,7 @@ limitations under the License.
 package tests
 
 import (
+	"net/http"
 	"net/url"
 	"testing"
 	"time"
@@ -81,7 +82,7 @@ var XBackendSessionPersistenceHeaderHTTPRoute = confsuite.ConformanceTest{
 				tlog.Logf(t, "expected status 200, got %d (after %v)", cRes.StatusCode, elapsed)
 				return false
 			}
-			vals := cRes.Headers[sessionHeaderName]
+			vals := http.Header(cRes.Headers).Values(sessionHeaderName)
 			if len(vals) == 0 {
 				tlog.Logf(t, "no %q header in response (after %v)", sessionHeaderName, elapsed)
 				return false
