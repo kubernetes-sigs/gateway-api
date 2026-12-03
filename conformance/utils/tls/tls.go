@@ -121,9 +121,14 @@ func MakeTLSRequestAndExpectEventuallyConsistentFailureResponse(t *testing.T, r 
 	}
 
 	http.AwaitConvergence(t, timeoutConfig, func(elapsed time.Duration) bool {
+		clientCertificatePresented = false
 		_, _, err := r.CaptureRoundTrip(req)
 		if err == nil {
 			tlog.Logf(t, "Request unexpectedly succeeded, not ready yet (after %v)", elapsed)
+			return false
+		}
+		if req.GetClientCertificateHook != nil && !clientCertificatePresented {
+			tlog.Logf(t, "Request failed before client certificate was presented: %v, not ready yet (after %v)", err, elapsed)
 			return false
 		}
 		return true
