@@ -26,7 +26,6 @@ import (
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
 	"sigs.k8s.io/gateway-api/conformance/utils/roundtripper"
 	confsuite "sigs.k8s.io/gateway-api/conformance/utils/suite"
-	"sigs.k8s.io/gateway-api/conformance/utils/tlog"
 	"sigs.k8s.io/gateway-api/pkg/features"
 )
 
@@ -34,7 +33,7 @@ func init() {
 	ConformanceTests = append(ConformanceTests, XBackendSessionPersistenceCookieNameHTTPRoute)
 }
 
-// configuredCookieName matches the cookie.name set in the manifest.
+// configuredCookieName matches the cookie.name set in the HTTP manifest.
 const configuredCookieName = "my-session"
 
 var XBackendSessionPersistenceCookieNameHTTPRoute = confsuite.ConformanceTest{
@@ -49,54 +48,32 @@ var XBackendSessionPersistenceCookieNameHTTPRoute = confsuite.ConformanceTest{
 		features.SupportBackendSessionPersistenceCookie,
 	},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
+		const resourceName = "xbackend-session-persistence-cookie-name"
 		ns := confsuite.InfrastructureNamespace
-		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-name", Namespace: ns}
-		backendNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-name", Namespace: ns}
-		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
+		routeNN := types.NamespacedName{Name: resourceName, Namespace: ns}
+		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndHTTPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, backendNN)
+		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, types.NamespacedName{Name: resourceName, Namespace: ns})
 
 		req := roundtripper.Request{
-			T:      t,
-			Method: "GET",
-			URL: url.URL{
-				Scheme: "http",
-				Host:   httputils.CalculateHost(t, gwAddr, "http"),
-				Path:   "/xbackend-session-persistence-cookie-name",
-			},
+			T:       t,
+			Method:  "GET",
+			URL:     url.URL{Scheme: "http", Host: httputils.CalculateHost(t, gwAddr, "http"), Path: "/" + resourceName},
 			Headers: map[string][]string{},
 		}
 
-		cookie, firstPod := httputils.AwaitHTTPResponseCookie(t, suite.TimeoutConfig, suite.RoundTripper, req)
-
+		cookie, firstPod := httputils.AwaitHTTPResponseCookie(t, suite.TimeoutConfig, suite.RoundTripper, req, configuredCookieName)
+		if cookie == nil {
+			t.Fatalf("no cookie named %q found in response", configuredCookieName)
+		}
 		if cookie.Name != configuredCookieName {
 			t.Errorf("expected cookie name %q, got %q", configuredCookieName, cookie.Name)
 		}
 		cookie.AssertSessionAttributes(t)
 
-		stickyReq := roundtripper.Request{
-			T:      t,
-			Method: "GET",
-			URL: url.URL{
-				Scheme: "http",
-				Host:   httputils.CalculateHost(t, gwAddr, "http"),
-				Path:   "/xbackend-session-persistence-cookie-name",
-			},
-			Headers: map[string][]string{
-				"Cookie": {cookie.Name + "=" + cookie.Value},
-			},
-		}
-		for i := 0; i < 50; i++ {
-			cReq, _, err := suite.RoundTripper.CaptureRoundTrip(stickyReq)
-			if err != nil {
-				t.Errorf("sticky request %d failed: %v", i+1, err)
-				continue
-			}
-			tlog.Logf(t, "sticky request %d: pod=%s", i+1, cReq.Pod)
-			if cReq.Pod != firstPod {
-				t.Errorf("sticky request %d: expected pod %q, got %q (session cookie not honored)", i+1, firstPod, cReq.Pod)
-			}
-		}
+		stickyReq := req
+		stickyReq.Headers = map[string][]string{"Cookie": {cookie.Name + "=" + cookie.Value}}
+		httputils.AssertHTTPStickyRequests(t, suite.RoundTripper, stickyReq, firstPod, "session cookie", 50)
 	},
 }

@@ -21,12 +21,11 @@ import (
 
 	"k8s.io/apimachinery/pkg/types"
 
-	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
+	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
 	confsuite "sigs.k8s.io/gateway-api/conformance/utils/suite"
-	"sigs.k8s.io/gateway-api/conformance/utils/tlog"
 	"sigs.k8s.io/gateway-api/pkg/features"
 )
 
@@ -50,45 +49,31 @@ var XBackendSessionPersistenceCookieGRPCRoute = confsuite.ConformanceTest{
 		ns := confsuite.InfrastructureNamespace
 		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-grpc", Namespace: ns}
 		backendNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-grpc", Namespace: ns}
-		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
+		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), &v1.GRPCRoute{}, true, routeNN)
 		kubernetes.GRPCRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, backendNN)
+		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
 
+		const testID = "xbackend-sp-cookie-grpc"
 		baseReq := grpc.ExpectedResponse{
-			EchoRequest: &pb.EchoRequest{},
+			EchoRequest:     &pb.EchoRequest{},
+			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": testID}},
 		}
 
-		cookie, firstPod := grpc.AwaitGRPCResponseCookie(t, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout)
+		cookie, firstPod := grpc.MustFindStickyGRPCCookie(t, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout, 3)
 		cookie.AssertSessionAttributes(t)
 
-		// Verify stickiness: each sticky request uses a fresh connection so routing
-		// is driven by the cookie metadata, not connection-level affinity.
+		// Each sticky request uses a fresh connection so routing is driven by the
+		// cookie metadata, not connection-level affinity.
 		stickyReq := grpc.ExpectedResponse{
 			EchoRequest: &pb.EchoRequest{},
 			RequestMetadata: &grpc.RequestMetadata{
 				Metadata: map[string]string{
-					"cookie": cookie.Name + "=" + cookie.Value,
+					"x-conformance-test": testID,
+					"cookie":             cookie.Name + "=" + cookie.Value,
 				},
 			},
 		}
-		for i := 0; i < 50; i++ {
-			client := &grpc.DefaultClient{}
-			resp, err := client.SendRPC(t, gwAddr, stickyReq, suite.TimeoutConfig.RequestTimeout)
-			client.Close()
-			if err != nil {
-				t.Errorf("sticky request %d failed: %v", i+1, err)
-				continue
-			}
-			if resp.Response == nil || resp.Response.GetAssertions() == nil || resp.Response.GetAssertions().GetContext() == nil {
-				t.Errorf("sticky request %d: empty response assertions", i+1)
-				continue
-			}
-			pod := resp.Response.GetAssertions().GetContext().GetPod()
-			tlog.Logf(t, "sticky request %d: pod=%s", i+1, pod)
-			if pod != firstPod {
-				t.Errorf("sticky request %d: expected pod %q, got %q (session cookie not honored)", i+1, firstPod, pod)
-			}
-		}
+		grpc.AssertGRPCStickyRequests(t, gwAddr, stickyReq, firstPod, "session cookie", 50, suite.TimeoutConfig.RequestTimeout)
 	},
 }

@@ -21,8 +21,8 @@ import (
 
 	"k8s.io/apimachinery/pkg/types"
 
-	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
+	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
 	confsuite "sigs.k8s.io/gateway-api/conformance/utils/suite"
@@ -53,16 +53,17 @@ var XBackendSessionPersistenceCookiePathGRPCRoute = confsuite.ConformanceTest{
 		ns := confsuite.InfrastructureNamespace
 		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-path-grpc", Namespace: ns}
 		backendNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-path-grpc", Namespace: ns}
-		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
+		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), &v1.GRPCRoute{}, true, routeNN)
 		kubernetes.GRPCRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, backendNN)
+		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
 
 		req := grpc.ExpectedResponse{
-			EchoRequest: &pb.EchoRequest{},
+			EchoRequest:     &pb.EchoRequest{},
+			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": "xbackend-sp-cookie-path-grpc"}},
 		}
 
-		cookie, _ := grpc.AwaitGRPCResponseCookie(t, suite.TimeoutConfig, gwAddr, req, suite.TimeoutConfig.RequestTimeout)
+		cookie, _ := grpc.MustFindStickyGRPCCookie(t, suite.TimeoutConfig, gwAddr, req, suite.TimeoutConfig.RequestTimeout, 3)
 
 		pathVal, ok := cookie.Attributes["path"]
 		if !ok {

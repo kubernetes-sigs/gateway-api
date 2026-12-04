@@ -12,6 +12,8 @@ spec:
       app: infra-backend-v1
   sessionPersistence:
     type: Cookie
+    cookie:
+      name: session-split-v1
 ---
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
@@ -27,6 +29,8 @@ spec:
       app: infra-backend-v2
   sessionPersistence:
     type: Cookie
+    cookie:
+      name: session-split-v2
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -45,8 +49,8 @@ spec:
     - group: gateway.networking.x-k8s.io
       kind: XBackend
       name: xbackend-session-persistence-traffic-split-v1
-      weight: 50
+      weight: 70
     - group: gateway.networking.x-k8s.io
       kind: XBackend
       name: xbackend-session-persistence-traffic-split-v2
-      weight: 50
+      weight: 30

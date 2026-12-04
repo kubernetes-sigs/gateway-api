@@ -49,26 +49,22 @@ var XBackendSessionPersistenceCookiePathHTTPRoute = confsuite.ConformanceTest{
 		features.SupportBackendSessionPersistenceCookiePath,
 	},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
+		const resourceName = "xbackend-session-persistence-cookie-path"
 		ns := confsuite.InfrastructureNamespace
-		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-path", Namespace: ns}
-		backendNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-path", Namespace: ns}
-		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
+		routeNN := types.NamespacedName{Name: resourceName, Namespace: ns}
+		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndHTTPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, backendNN)
+		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, types.NamespacedName{Name: resourceName, Namespace: ns})
 
 		req := roundtripper.Request{
-			T:      t,
-			Method: "GET",
-			URL: url.URL{
-				Scheme: "http",
-				Host:   httputils.CalculateHost(t, gwAddr, "http"),
-				Path:   "/xbackend-session-persistence-cookie-path",
-			},
+			T:       t,
+			Method:  "GET",
+			URL:     url.URL{Scheme: "http", Host: httputils.CalculateHost(t, gwAddr, "http"), Path: expectedCookiePath},
 			Headers: map[string][]string{},
 		}
 
-		cookie, _ := httputils.AwaitHTTPResponseCookie(t, suite.TimeoutConfig, suite.RoundTripper, req)
+		cookie, _ := httputils.MustFindStickyHTTPCookie(t, suite.TimeoutConfig, suite.RoundTripper, req, 3)
 
 		pathVal, ok := cookie.Attributes["path"]
 		if !ok {

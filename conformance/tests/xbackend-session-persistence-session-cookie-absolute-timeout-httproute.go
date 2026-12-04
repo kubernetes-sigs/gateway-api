@@ -35,6 +35,13 @@ func init() {
 	ConformanceTests = append(ConformanceTests, XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute)
 }
 
+// sessionAbsoluteTimeout and waitAfterTimeout match the absoluteTimeout
+// configured in the abs-timeout manifests. Shared with the GRPCRoute variant.
+const (
+	sessionAbsoluteTimeout = 30 * time.Second
+	waitAfterTimeout       = 45 * time.Second
+)
+
 var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.ConformanceTest{
 	ShortName:   "XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute",
 	Description: "An HTTPRoute referencing an XBackend with a Session cookie and absoluteTimeout (30s) issues a new session cookie once the timeout has elapsed",
@@ -50,20 +57,13 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.
 		features.SupportBackendSessionPersistenceSessionCookieAbsoluteTimeout,
 	},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
-		const (
-			// Must match absoluteTimeout in the manifest.
-			sessionAbsoluteTimeout = 30 * time.Second
-			// Wait longer than the timeout so the gateway can expire the session.
-			waitAfterTimeout = 45 * time.Second
-		)
-
 		ns := confsuite.InfrastructureNamespace
 		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-abs-timeout", Namespace: ns}
 		backendNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-abs-timeout", Namespace: ns}
-		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
+		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndHTTPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, backendNN)
+		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
 
 		req := roundtripper.Request{
 			T:      t,
@@ -76,7 +76,11 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.
 			Headers: map[string][]string{},
 		}
 
-		firstCookie, firstPod := httputils.AwaitHTTPResponseCookie(t, suite.TimeoutConfig, suite.RoundTripper, req)
+		firstCookies, firstPod := httputils.AwaitHTTPResponseCookies(t, suite.TimeoutConfig, suite.RoundTripper, req)
+		firstCookie := httputils.FindStickyHTTPCookie(t, suite.RoundTripper, req, firstCookies, firstPod, 3)
+		if firstCookie == nil {
+			t.Fatal("none of the response cookies produced endpoint pinning")
+		}
 		firstCookie.AssertSessionAttributes(t)
 
 		tlog.Logf(t, "waiting %v for absoluteTimeout (%v) to elapse", waitAfterTimeout, sessionAbsoluteTimeout)
@@ -95,17 +99,21 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.
 			},
 		}
 
-		newCookie, _ := httputils.AwaitHTTPResponseCookie(t, suite.TimeoutConfig, suite.RoundTripper, expiredCookieReq)
+		newCookie, _ := httputils.AwaitHTTPResponseCookie(t, suite.TimeoutConfig, suite.RoundTripper, expiredCookieReq, firstCookie.Name)
+		if newCookie == nil {
+			t.Fatalf("no cookie named %q found after absoluteTimeout; gateway may not have issued a new session", firstCookie.Name)
+		}
 
 		if newCookie.Value == firstCookie.Value {
 			t.Errorf("expected a new session cookie after absoluteTimeout, but got the same value %q", firstCookie.Value)
 		}
+		newCookie.AssertSessionAttributes(t)
 
 		// Replay the expired cookie to confirm the session is no longer pinned.
-		// At least one of 10 requests must reach a different pod; if all go to
+		// At least one of 20 requests must reach a different pod; if all go to
 		// firstPod the gateway is still honouring the expired session.
 		var sawDifferentPod bool
-		for i := 0; i < 10; i++ {
+		for i := 0; i < 20; i++ {
 			cReq, _, err := suite.RoundTripper.CaptureRoundTrip(expiredCookieReq)
 			if err != nil {
 				t.Errorf("replay request %d failed: %v", i+1, err)

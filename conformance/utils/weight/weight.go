@@ -266,3 +266,59 @@ func ExpectWeightedDistributionBatch(t *testing.T, timeoutConfig config.TimeoutC
 		})
 	require.NoErrorf(t, err, "traffic distribution did not match the expected weights after %v: %s", timeoutConfig.MaxTimeToConsistency, lastErr)
 }
+
+// AssertStickyWeightedDistribution verifies that requests are distributed
+// according to expectedWeights while session persistence keeps each backend
+// pinned to the same pod. expectedInitialPods (backend → pod) is checked for
+// consistency with the pinning observed during the distribution run.
+func AssertStickyWeightedDistribution(
+	t *testing.T,
+	podSender func() (pod string, err error),
+	expectedWeights map[string]float64,
+	expectedInitialPods map[string]string,
+) {
+	t.Helper()
+
+	var (
+		mu              sync.Mutex
+		backendFirstPod = make(map[string]string)
+		stickinessErr   string
+	)
+
+	sender := NewFunctionBasedSender(func() (string, error) {
+		pod, err := podSender()
+		if err != nil {
+			return "", err
+		}
+		backend := extractBackendName(pod)
+		mu.Lock()
+		defer mu.Unlock()
+		if existing, ok := backendFirstPod[backend]; !ok {
+			backendFirstPod[backend] = pod
+		} else if existing != pod && stickinessErr == "" {
+			stickinessErr = fmt.Sprintf("backend %s: expected pod %s, got %s (session not pinned within backend)", backend, existing, pod)
+		}
+		return backend, nil
+	})
+
+	var distErr error
+	for i := range MaxTestRetries {
+		if distErr = TestWeightedDistribution(sender, expectedWeights); distErr == nil {
+			break
+		}
+		tlog.Logf(t, "traffic distribution attempt %d/%d: %v", i+1, MaxTestRetries, distErr)
+	}
+	if distErr != nil {
+		t.Errorf("traffic distribution not maintained with session cookies: %v", distErr)
+	}
+
+	if stickinessErr != "" {
+		t.Errorf("session persistence violated during traffic split: %s", stickinessErr)
+	}
+
+	for backend, initialPod := range expectedInitialPods {
+		if got, ok := backendFirstPod[backend]; ok && got != initialPod {
+			t.Errorf("backend %s: distribution-phase pod %q differs from initial session pod %q", backend, got, initialPod)
+		}
+	}
+}

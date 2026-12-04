@@ -26,7 +26,11 @@ spec:
   parentRefs:
   - name: same-namespace
   rules:
-  - backendRefs:
+  - matches:
+    - headers:
+      - name: x-conformance-test
+        value: xbackend-sp-cookie-permanent-grpc
+    backendRefs:
     - group: gateway.networking.x-k8s.io
       kind: XBackend
       name: xbackend-session-persistence-cookie-permanent-grpc

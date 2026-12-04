@@ -36,36 +36,26 @@ type CookieInfo struct {
 	Attributes map[string]string
 }
 
-// ExtractResponseCookie parses the first Set-Cookie header from the response and
-// returns the cookie name, value, and a map of its attributes (e.g. "Max-Age",
-// "Expires", "Path"). Attribute keys are stored in lowercase.
-func ExtractResponseCookie(h http.Header) (*CookieInfo, error) {
-	values := h.Values("Set-Cookie")
-	if len(values) == 0 {
-		return nil, fmt.Errorf("no Set-Cookie header found in response")
-	}
-
-	raw := strings.TrimSpace(values[0])
+// parseSingleCookie parses one raw Set-Cookie value into a CookieInfo.
+func parseSingleCookie(raw string) (*CookieInfo, error) {
+	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return nil, fmt.Errorf("empty Set-Cookie header")
+		return nil, fmt.Errorf("empty Set-Cookie value")
 	}
 
 	parts := strings.Split(raw, ";")
-	if len(parts) == 0 {
-		return nil, fmt.Errorf("malformed Set-Cookie header: %q", raw)
-	}
 
 	// First part is cookie-name=value.
 	pair := strings.TrimSpace(parts[0])
 	nv := strings.SplitN(pair, "=", 2)
 	if len(nv) != 2 {
-		return nil, fmt.Errorf("malformed Set-Cookie header (no name=value): %q", raw)
+		return nil, fmt.Errorf("malformed Set-Cookie (no name=value): %q", raw)
 	}
 
 	name := strings.TrimSpace(nv[0])
 	value := strings.TrimSpace(nv[1])
 	if name == "" || value == "" {
-		return nil, fmt.Errorf("malformed Set-Cookie header (empty name or value): %q", raw)
+		return nil, fmt.Errorf("malformed Set-Cookie (empty name or value): %q", raw)
 	}
 
 	attrs := make(map[string]string)
@@ -84,6 +74,76 @@ func ExtractResponseCookie(h http.Header) (*CookieInfo, error) {
 	}
 
 	return &CookieInfo{Name: name, Value: value, Attributes: attrs}, nil
+}
+
+// ExtractResponseCookies parses ALL Set-Cookie headers from the response and
+// returns every cookie. Malformed individual values are skipped. Returns an
+// error only when no Set-Cookie headers are present at all.
+func ExtractResponseCookies(h http.Header) ([]*CookieInfo, error) {
+	values := h.Values("Set-Cookie")
+	if len(values) == 0 {
+		return nil, fmt.Errorf("no Set-Cookie header found in response")
+	}
+	var cookies []*CookieInfo
+	for _, raw := range values {
+		c, err := parseSingleCookie(raw)
+		if err != nil {
+			continue
+		}
+		cookies = append(cookies, c)
+	}
+	if len(cookies) == 0 {
+		return nil, fmt.Errorf("no valid cookies in Set-Cookie headers")
+	}
+	return cookies, nil
+}
+
+// FindCookieByName returns the first cookie with the given name, or nil.
+func FindCookieByName(cookies []*CookieInfo, name string) *CookieInfo {
+	for _, c := range cookies {
+		if c.Name == name {
+			return c
+		}
+	}
+	return nil
+}
+
+// FindStickyHTTPCookie probes each candidate cookie with nProbes requests and
+// returns the first one for which all probes route to targetPod, confirming
+// it as the session cookie. Returns nil if no candidate sticks.
+func FindStickyHTTPCookie(t *testing.T, rt roundtripper.RoundTripper, baseReq roundtripper.Request, candidates []*CookieInfo, targetPod string, nProbes int) *CookieInfo {
+	t.Helper()
+	for _, c := range candidates {
+		probeReq := baseReq
+		headers := make(map[string][]string, len(baseReq.Headers)+1)
+		for k, v := range baseReq.Headers {
+			headers[k] = append([]string{}, v...)
+		}
+		headers["Cookie"] = []string{c.Name + "=" + c.Value}
+		probeReq.Headers = headers
+		sticks := true
+		for i := 0; i < nProbes; i++ {
+			cReq, _, err := rt.CaptureRoundTrip(probeReq)
+			if err != nil || cReq.Pod != targetPod {
+				sticks = false
+				break
+			}
+		}
+		if sticks {
+			return c
+		}
+	}
+	return nil
+}
+
+// ExtractResponseCookie returns the first cookie from the response.
+// Prefer ExtractResponseCookies when multiple Set-Cookie headers may be present.
+func ExtractResponseCookie(h http.Header) (*CookieInfo, error) {
+	cookies, err := ExtractResponseCookies(h)
+	if err != nil {
+		return nil, err
+	}
+	return cookies[0], nil
 }
 
 // HasAttribute reports whether the cookie has the given attribute (case-insensitive).
@@ -136,10 +196,10 @@ func (c *CookieInfo) AssertSessionAttributes(t *testing.T) {
 	}
 }
 
-// AssertPermanentInRange verifies that the cookie carries a Max-Age or Expires
+// AssertCookieExpiryInRange verifies that the cookie carries a Max-Age or Expires
 // attribute whose value falls within [expectedSecs-toleranceSecs,
 // expectedSecs+toleranceSecs]. It fails the test if neither attribute is present.
-func (c *CookieInfo) AssertPermanentInRange(t *testing.T, expectedSecs, toleranceSecs int64) {
+func (c *CookieInfo) AssertCookieExpiryInRange(t *testing.T, expectedSecs, toleranceSecs int64) {
 	t.Helper()
 	lo := expectedSecs - toleranceSecs
 	hi := expectedSecs + toleranceSecs
@@ -164,11 +224,13 @@ func (c *CookieInfo) AssertPermanentInRange(t *testing.T, expectedSecs, toleranc
 	t.Errorf("permanent cookie must have a Max-Age or Expires attribute, got attributes: %v", c.Attributes)
 }
 
-// AwaitHTTPResponseCookie drives AwaitConvergence until the response carries a
-// Set-Cookie header, then returns the parsed cookie and the backend pod name.
-func AwaitHTTPResponseCookie(t *testing.T, timeoutConfig config.TimeoutConfig, rt roundtripper.RoundTripper, req roundtripper.Request) (*CookieInfo, string) {
+// AwaitHTTPResponseCookies drives AwaitConvergence until the response carries at
+// least one Set-Cookie header, then returns ALL cookies and the backend pod name.
+// Callers should use FindCookieByName or FindStickyHTTPCookie to identify which
+// cookie is the session persistence cookie.
+func AwaitHTTPResponseCookies(t *testing.T, timeoutConfig config.TimeoutConfig, rt roundtripper.RoundTripper, req roundtripper.Request) ([]*CookieInfo, string) {
 	t.Helper()
-	var cookie *CookieInfo
+	var cookies []*CookieInfo
 	var pod string
 	AwaitConvergence(t, timeoutConfig, func(elapsed time.Duration) bool {
 		cReq, cRes, err := rt.CaptureRoundTrip(req)
@@ -180,15 +242,64 @@ func AwaitHTTPResponseCookie(t *testing.T, timeoutConfig config.TimeoutConfig, r
 			tlog.Logf(t, "expected status 200, got %d (after %v)", cRes.StatusCode, elapsed)
 			return false
 		}
-		c, err := ExtractResponseCookie(http.Header(cRes.Headers))
+		cs, err := ExtractResponseCookies(http.Header(cRes.Headers))
 		if err != nil {
 			tlog.Logf(t, "no session cookie in response (after %v): %v", elapsed, err)
 			return false
 		}
-		cookie = c
+		cookies = cs
 		pod = cReq.Pod
-		tlog.Logf(t, "session established: cookie=%s pod=%s attributes=%v", c.Name+"="+c.Value, pod, c.Attributes)
+		tlog.Logf(t, "session established: %d cookie(s) pod=%s", len(cs), pod)
 		return true
 	})
-	return cookie, pod
+	return cookies, pod
+}
+
+// AwaitHTTPResponseCookie is a convenience wrapper around AwaitHTTPResponseCookies
+// for callers that use a known cookie name and only need the named cookie.
+// name is the cookie.name configured on the XBackend; if empty the first cookie is returned.
+func AwaitHTTPResponseCookie(t *testing.T, timeoutConfig config.TimeoutConfig, rt roundtripper.RoundTripper, req roundtripper.Request, name string) (*CookieInfo, string) {
+	t.Helper()
+	cookies, pod := AwaitHTTPResponseCookies(t, timeoutConfig, rt, req)
+	if name != "" {
+		if c := FindCookieByName(cookies, name); c != nil {
+			return c, pod
+		}
+		return nil, pod
+	}
+	if len(cookies) > 0 {
+		return cookies[0], pod
+	}
+	return nil, pod
+}
+
+// MustFindStickyHTTPCookie combines AwaitHTTPResponseCookies, FindStickyHTTPCookie,
+// and a nil guard into a single call. It fails the test immediately if no cookie
+// in the response produces endpoint pinning.
+func MustFindStickyHTTPCookie(t *testing.T, timeoutConfig config.TimeoutConfig, rt roundtripper.RoundTripper, req roundtripper.Request, nProbes int) (*CookieInfo, string) {
+	t.Helper()
+	cookies, firstPod := AwaitHTTPResponseCookies(t, timeoutConfig, rt, req)
+	cookie := FindStickyHTTPCookie(t, rt, req, cookies, firstPod, nProbes)
+	if cookie == nil {
+		t.Fatal("none of the response cookies produced endpoint pinning")
+	}
+	return cookie, firstPod
+}
+
+// AssertHTTPStickyRequests sends count requests using stickyReq and asserts
+// that every response routes to firstPod. reason describes what session
+// mechanism is under test (e.g. "session cookie", "session header").
+func AssertHTTPStickyRequests(t *testing.T, rt roundtripper.RoundTripper, stickyReq roundtripper.Request, firstPod, reason string, count int) {
+	t.Helper()
+	for i := 0; i < count; i++ {
+		cReq, _, err := rt.CaptureRoundTrip(stickyReq)
+		if err != nil {
+			t.Errorf("sticky request %d failed: %v", i+1, err)
+			continue
+		}
+		tlog.Logf(t, "sticky request %d: pod=%s", i+1, cReq.Pod)
+		if cReq.Pod != firstPod {
+			t.Errorf("sticky request %d: expected pod %q, got %q (%s not honored)", i+1, firstPod, cReq.Pod, reason)
+		}
+	}
 }

@@ -17,14 +17,13 @@ limitations under the License.
 package tests
 
 import (
-	"net/http"
 	"testing"
 	"time"
 
 	"k8s.io/apimachinery/pkg/types"
 
-	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
+	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
 	httputils "sigs.k8s.io/gateway-api/conformance/utils/http"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
@@ -53,13 +52,15 @@ var XBackendSessionPersistenceHeaderGRPCRoute = confsuite.ConformanceTest{
 		ns := confsuite.InfrastructureNamespace
 		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-header-grpc", Namespace: ns}
 		backendNN := types.NamespacedName{Name: "xbackend-session-persistence-header-grpc", Namespace: ns}
-		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
+		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), &v1.GRPCRoute{}, true, routeNN)
 		kubernetes.GRPCRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, backendNN)
+		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
 
+		const testID = "xbackend-sp-header-grpc"
 		baseReq := grpc.ExpectedResponse{
-			EchoRequest: &pb.EchoRequest{},
+			EchoRequest:     &pb.EchoRequest{},
+			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": testID}},
 		}
 
 		var sessionID string
@@ -76,10 +77,7 @@ var XBackendSessionPersistenceHeaderGRPCRoute = confsuite.ConformanceTest{
 				tlog.Logf(t, "nil response headers (after %v)", elapsed)
 				return false
 			}
-			h := make(http.Header)
-			for k, v := range *resp.Headers {
-				h[http.CanonicalHeaderKey(k)] = v
-			}
+			h := grpc.ResponseHTTPHeader(resp)
 			vals := h.Values(sessionHeaderName)
 			if len(vals) == 0 {
 				tlog.Logf(t, "no %q header in response (after %v)", sessionHeaderName, elapsed)
@@ -101,27 +99,11 @@ var XBackendSessionPersistenceHeaderGRPCRoute = confsuite.ConformanceTest{
 			EchoRequest: &pb.EchoRequest{},
 			RequestMetadata: &grpc.RequestMetadata{
 				Metadata: map[string]string{
-					sessionHeaderName: sessionID,
+					"x-conformance-test": testID,
+					sessionHeaderName:    sessionID,
 				},
 			},
 		}
-		for i := 0; i < 50; i++ {
-			client := &grpc.DefaultClient{}
-			resp, err := client.SendRPC(t, gwAddr, stickyReq, suite.TimeoutConfig.RequestTimeout)
-			client.Close()
-			if err != nil {
-				t.Errorf("sticky request %d failed: %v", i+1, err)
-				continue
-			}
-			if resp.Response == nil || resp.Response.GetAssertions() == nil || resp.Response.GetAssertions().GetContext() == nil {
-				t.Errorf("sticky request %d: empty response assertions", i+1)
-				continue
-			}
-			pod := resp.Response.GetAssertions().GetContext().GetPod()
-			tlog.Logf(t, "sticky request %d: pod=%s", i+1, pod)
-			if pod != firstPod {
-				t.Errorf("sticky request %d: expected pod %q, got %q (session header not honored)", i+1, firstPod, pod)
-			}
-		}
+		grpc.AssertGRPCStickyRequests(t, gwAddr, stickyReq, firstPod, "session header", 50, suite.TimeoutConfig.RequestTimeout)
 	},
 }

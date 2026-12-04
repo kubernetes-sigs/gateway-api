@@ -1742,11 +1742,11 @@ func InstallGatewayV1(scheme *runtime.Scheme) error {
 }
 
 // XBackendMustBeAccepted waits until the specified XBackend
-// (gateway.networking.x-k8s.io/v1alpha1) has an Accepted=True condition in at
-// least one entry of status.parents whose observedGeneration matches the
-// resource's current metadata.generation. It halts the test if the timeout is
-// exceeded.
-func XBackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, backendNN types.NamespacedName) {
+// (gateway.networking.x-k8s.io/v1alpha1) has an Accepted=True condition written
+// by controllerName in at least one entry of status.ancestors whose
+// observedGeneration matches the resource's current metadata.generation.
+// It halts the test if the timeout is exceeded.
+func XBackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN types.NamespacedName) {
 	t.Helper()
 
 	u := &unstructured.Unstructured{}
@@ -1792,6 +1792,10 @@ func XBackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.
 			if !ok {
 				continue
 			}
+			cn, _ := ancestorMap["controllerName"].(string)
+			if cn != controllerName {
+				continue
+			}
 			conditions, found, err := unstructured.NestedSlice(ancestorMap, "conditions")
 			if err != nil || !found {
 				continue
@@ -1806,15 +1810,15 @@ func XBackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.
 					continue
 				}
 				if condMap["type"] == "Accepted" && condMap["status"] == "True" {
-					tlog.Logf(t, "XBackend %s is Accepted (generation=%d)", backendNN, generation)
+					tlog.Logf(t, "XBackend %s is Accepted by %s (generation=%d)", backendNN, controllerName, generation)
 					return true, nil
 				}
 			}
 		}
 
-		tlog.Logf(t, "XBackend %s not yet Accepted: %d ancestor(s) in status, none with Accepted=True at generation %d",
-			backendNN, len(ancestors), generation)
+		tlog.Logf(t, "XBackend %s not yet Accepted by %s: %d ancestor(s) in status",
+			backendNN, controllerName, len(ancestors))
 		return false, nil
 	})
-	require.NoErrorf(t, waitErr, "error waiting for XBackend %s to be Accepted", backendNN)
+	require.NoErrorf(t, waitErr, "error waiting for XBackend %s to be Accepted by %s", backendNN, controllerName)
 }

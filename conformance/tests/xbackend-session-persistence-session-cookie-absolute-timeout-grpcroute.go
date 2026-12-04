@@ -22,8 +22,8 @@ import (
 
 	"k8s.io/apimachinery/pkg/types"
 
-	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
+	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
 	confsuite "sigs.k8s.io/gateway-api/conformance/utils/suite"
@@ -41,7 +41,7 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutGRPCRoute = confsuite.
 	Manifests:   []string{"tests/xbackend-session-persistence-session-cookie-absolute-timeout-grpcroute.yaml"},
 	Provisional: true,
 	Slow:        true,
-	Parallel:    true,
+	Parallel:    true, // route-isolated via x-conformance-test header match
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportGRPCRoute,
@@ -51,26 +51,25 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutGRPCRoute = confsuite.
 		features.SupportBackendSessionPersistenceSessionCookieAbsoluteTimeout,
 	},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
-		const (
-			// Must match absoluteTimeout in the manifest.
-			sessionAbsoluteTimeout = 30 * time.Second
-			// Wait longer than the timeout so the gateway can expire the session.
-			waitAfterTimeout = 45 * time.Second
-		)
-
 		ns := confsuite.InfrastructureNamespace
 		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-abs-timeout-grpc", Namespace: ns}
 		backendNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-abs-timeout-grpc", Namespace: ns}
-		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
+		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), &v1.GRPCRoute{}, true, routeNN)
 		kubernetes.GRPCRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, backendNN)
+		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
 
+		const testID = "xbackend-sp-abs-timeout-grpc"
 		baseReq := grpc.ExpectedResponse{
-			EchoRequest: &pb.EchoRequest{},
+			EchoRequest:     &pb.EchoRequest{},
+			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": testID}},
 		}
 
-		firstCookie, firstPod := grpc.AwaitGRPCResponseCookie(t, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout)
+		firstCookies, firstPod := grpc.AwaitGRPCResponseCookies(t, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout)
+		firstCookie := grpc.FindStickyGRPCCookie(t, gwAddr, baseReq, firstCookies, firstPod, suite.TimeoutConfig.RequestTimeout, 3)
+		if firstCookie == nil {
+			t.Fatal("none of the response cookies produced endpoint pinning")
+		}
 		firstCookie.AssertSessionAttributes(t)
 
 		tlog.Logf(t, "waiting %v for absoluteTimeout (%v) to elapse", waitAfterTimeout, sessionAbsoluteTimeout)
@@ -80,22 +79,27 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutGRPCRoute = confsuite.
 			EchoRequest: &pb.EchoRequest{},
 			RequestMetadata: &grpc.RequestMetadata{
 				Metadata: map[string]string{
-					"cookie": firstCookie.Name + "=" + firstCookie.Value,
+					"x-conformance-test": testID,
+					"cookie":             firstCookie.Name + "=" + firstCookie.Value,
 				},
 			},
 		}
 
-		newCookie, _ := grpc.AwaitGRPCResponseCookie(t, suite.TimeoutConfig, gwAddr, expiredCookieReq, suite.TimeoutConfig.RequestTimeout)
+		newCookie, _ := grpc.AwaitGRPCResponseCookie(t, suite.TimeoutConfig, gwAddr, expiredCookieReq, suite.TimeoutConfig.RequestTimeout, firstCookie.Name)
+		if newCookie == nil {
+			t.Fatalf("no cookie named %q found after absoluteTimeout; gateway may not have issued a new session", firstCookie.Name)
+		}
 
 		if newCookie.Value == firstCookie.Value {
 			t.Errorf("expected a new session cookie after absoluteTimeout, but got the same value %q", firstCookie.Value)
 		}
+		newCookie.AssertSessionAttributes(t)
 
 		// Replay the expired cookie to confirm the session is no longer pinned.
-		// At least one of 10 requests must reach a different pod; if all go to
+		// At least one of 20 requests must reach a different pod; if all go to
 		// firstPod the gateway is still honouring the expired session.
 		var sawDifferentPod bool
-		for i := 0; i < 10; i++ {
+		for i := 0; i < 20; i++ {
 			c := &grpc.DefaultClient{}
 			resp, err := c.SendRPC(t, gwAddr, expiredCookieReq, suite.TimeoutConfig.RequestTimeout)
 			c.Close()

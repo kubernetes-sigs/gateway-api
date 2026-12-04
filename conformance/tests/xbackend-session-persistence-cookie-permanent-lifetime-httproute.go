@@ -34,11 +34,11 @@ func init() {
 }
 
 // absoluteTimeoutSeconds is the absoluteTimeout configured in the manifest (5m = 300s).
-const absoluteTimeoutSeconds = 5 * 60
+// Also referenced by xbackend-session-persistence-cookie-permanent-lifetime-grpcroute.go.
+const absoluteTimeoutSeconds int64 = 5 * 60
 
-// absoluteTimeoutToleranceSeconds is the clock-skew/propagation tolerance for
-// comparing Max-Age or Expires values against the configured absoluteTimeout.
-const absoluteTimeoutToleranceSeconds = 60
+// absoluteTimeoutToleranceSeconds is the ±tolerance for Max-Age/Expires comparisons.
+const absoluteTimeoutToleranceSeconds int64 = 60
 
 var XBackendSessionPersistenceCookiePermanentLifetimeHTTPRoute = confsuite.ConformanceTest{
 	ShortName:   "XBackendSessionPersistenceCookiePermanentLifetimeHTTPRoute",
@@ -55,23 +55,22 @@ var XBackendSessionPersistenceCookiePermanentLifetimeHTTPRoute = confsuite.Confo
 		ns := confsuite.InfrastructureNamespace
 		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-permanent", Namespace: ns}
 		backendNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-permanent", Namespace: ns}
-		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
+		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndHTTPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, backendNN)
+		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
 
 		req := roundtripper.Request{
-			T:      t,
-			Method: "GET",
-			URL: url.URL{
-				Scheme: "http",
-				Host:   httputils.CalculateHost(t, gwAddr, "http"),
-				Path:   "/xbackend-session-persistence-cookie-permanent",
-			},
+			T:       t,
+			Method:  "GET",
+			URL:     url.URL{Scheme: "http", Host: httputils.CalculateHost(t, gwAddr, "http"), Path: "/xbackend-session-persistence-cookie-permanent"},
 			Headers: map[string][]string{},
 		}
 
-		cookie, _ := httputils.AwaitHTTPResponseCookie(t, suite.TimeoutConfig, suite.RoundTripper, req)
-		cookie.AssertPermanentInRange(t, absoluteTimeoutSeconds, absoluteTimeoutToleranceSeconds)
+		cookie, _ := httputils.MustFindStickyHTTPCookie(t, suite.TimeoutConfig, suite.RoundTripper, req, 3)
+		cookie.AssertCookieExpiryInRange(t, absoluteTimeoutSeconds, absoluteTimeoutToleranceSeconds)
+		if p, ok := cookie.Attributes["path"]; !ok || p != "/" {
+			t.Errorf("permanent cookie must have Path=/, got attributes: %v", cookie.Attributes)
+		}
 	},
 }

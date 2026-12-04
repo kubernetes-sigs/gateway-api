@@ -37,6 +37,7 @@ func init() {
 }
 
 // sessionHeaderName matches the header.name configured in the manifest.
+// Also referenced by xbackend-session-persistence-header-grpcroute.go.
 const sessionHeaderName = "x-session-id"
 
 var XBackendSessionPersistenceHeaderHTTPRoute = confsuite.ConformanceTest{
@@ -54,10 +55,10 @@ var XBackendSessionPersistenceHeaderHTTPRoute = confsuite.ConformanceTest{
 		ns := confsuite.InfrastructureNamespace
 		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-header", Namespace: ns}
 		backendNN := types.NamespacedName{Name: "xbackend-session-persistence-header", Namespace: ns}
-		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
+		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndHTTPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, backendNN)
+		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
 
 		req := roundtripper.Request{
 			T:      t,
@@ -105,16 +106,6 @@ var XBackendSessionPersistenceHeaderHTTPRoute = confsuite.ConformanceTest{
 				sessionHeaderName: {sessionID},
 			},
 		}
-		for i := 0; i < 50; i++ {
-			cReq, _, err := suite.RoundTripper.CaptureRoundTrip(stickyReq)
-			if err != nil {
-				t.Errorf("sticky request %d failed: %v", i+1, err)
-				continue
-			}
-			tlog.Logf(t, "sticky request %d: pod=%s", i+1, cReq.Pod)
-			if cReq.Pod != firstPod {
-				t.Errorf("sticky request %d: expected pod %q, got %q (session header not honored)", i+1, firstPod, cReq.Pod)
-			}
-		}
+		httputils.AssertHTTPStickyRequests(t, suite.RoundTripper, stickyReq, firstPod, "session header", 50)
 	},
 }
