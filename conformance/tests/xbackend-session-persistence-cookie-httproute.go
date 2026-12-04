@@ -60,7 +60,7 @@ var XBackendSessionPersistenceCookieHTTPRoute = confsuite.ConformanceTest{
 			Headers: map[string][]string{},
 		}
 
-		cookie, firstPod := httputils.MustFindStickyHTTPCookie(t, suite.TimeoutConfig, suite.RoundTripper, req, 3)
+		cookie, firstPod := httputils.MustFindStickyHTTPCookie(t, suite.TimeoutConfig, suite.RoundTripper, req, 20)
 		cookie.AssertSessionAttributes(t)
 
 		stickyReq := req

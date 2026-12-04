@@ -269,7 +269,7 @@ func ExpectWeightedDistributionBatch(t *testing.T, timeoutConfig config.TimeoutC
 
 // AssertStickyWeightedDistribution verifies that requests are distributed
 // according to expectedWeights while session persistence keeps each backend
-// pinned to the same pod. expectedInitialPods (backend → pod) is checked for
+// pinned to the same pod. expectedInitialPods (backend --> pod) is checked for
 // consistency with the pinning observed during the distribution run.
 func AssertStickyWeightedDistribution(
 	t *testing.T,
@@ -298,7 +298,7 @@ func AssertStickyWeightedDistribution(
 		} else if existing != pod && stickinessErr == "" {
 			stickinessErr = fmt.Sprintf("backend %s: expected pod %s, got %s (session not pinned within backend)", backend, existing, pod)
 		}
-		return backend, nil
+		return pod, nil
 	})
 
 	var distErr error

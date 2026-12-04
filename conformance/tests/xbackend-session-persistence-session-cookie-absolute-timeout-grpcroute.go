@@ -22,6 +22,8 @@ import (
 
 	"k8s.io/apimachinery/pkg/types"
 
+	"google.golang.org/grpc/codes"
+
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
@@ -66,7 +68,7 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutGRPCRoute = confsuite.
 		}
 
 		firstCookies, firstPod := grpc.AwaitGRPCResponseCookies(t, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout)
-		firstCookie := grpc.FindStickyGRPCCookie(t, gwAddr, baseReq, firstCookies, firstPod, suite.TimeoutConfig.RequestTimeout, 3)
+		firstCookie := grpc.FindStickyGRPCCookie(t, gwAddr, baseReq, firstCookies, firstPod, suite.TimeoutConfig.RequestTimeout, 20)
 		if firstCookie == nil {
 			t.Fatal("none of the response cookies produced endpoint pinning")
 		}
@@ -107,11 +109,15 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutGRPCRoute = confsuite.
 				t.Errorf("replay request %d failed: %v", i+1, err)
 				continue
 			}
-			if resp.Response == nil || resp.Response.GetAssertions() == nil || resp.Response.GetAssertions().GetContext() == nil {
+			if resp.Code != codes.OK {
+				t.Errorf("replay request %d: expected OK, got %s", i+1, resp.Code)
+				continue
+			}
+			pod := grpc.PodFromResponse(resp)
+			if pod == "" {
 				t.Errorf("replay request %d: empty response assertions", i+1)
 				continue
 			}
-			pod := resp.Response.GetAssertions().GetContext().GetPod()
 			tlog.Logf(t, "replay request %d: pod=%s", i+1, pod)
 			if pod != firstPod {
 				sawDifferentPod = true

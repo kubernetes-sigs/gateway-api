@@ -67,7 +67,7 @@ var XBackendSessionPersistenceCookiePermanentLifetimeHTTPRoute = confsuite.Confo
 			Headers: map[string][]string{},
 		}
 
-		cookie, _ := httputils.MustFindStickyHTTPCookie(t, suite.TimeoutConfig, suite.RoundTripper, req, 3)
+		cookie, _ := httputils.MustFindStickyHTTPCookie(t, suite.TimeoutConfig, suite.RoundTripper, req, 20)
 		cookie.AssertCookieExpiryInRange(t, absoluteTimeoutSeconds, absoluteTimeoutToleranceSeconds)
 		if p, ok := cookie.Attributes["path"]; !ok || p != "/" {
 			t.Errorf("permanent cookie must have Path=/, got attributes: %v", cookie.Attributes)

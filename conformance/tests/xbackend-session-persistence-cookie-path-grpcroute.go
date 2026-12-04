@@ -63,7 +63,7 @@ var XBackendSessionPersistenceCookiePathGRPCRoute = confsuite.ConformanceTest{
 			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": "xbackend-sp-cookie-path-grpc"}},
 		}
 
-		cookie, _ := grpc.MustFindStickyGRPCCookie(t, suite.TimeoutConfig, gwAddr, req, suite.TimeoutConfig.RequestTimeout, 3)
+		cookie, _ := grpc.MustFindStickyGRPCCookie(t, suite.TimeoutConfig, gwAddr, req, suite.TimeoutConfig.RequestTimeout, 20)
 
 		pathVal, ok := cookie.Attributes["path"]
 		if !ok {

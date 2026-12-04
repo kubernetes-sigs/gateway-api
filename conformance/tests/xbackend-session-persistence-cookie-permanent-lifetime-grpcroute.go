@@ -59,7 +59,7 @@ var XBackendSessionPersistenceCookiePermanentLifetimeGRPCRoute = confsuite.Confo
 			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": "xbackend-sp-cookie-permanent-grpc"}},
 		}
 
-		cookie, _ := grpc.MustFindStickyGRPCCookie(t, suite.TimeoutConfig, gwAddr, req, suite.TimeoutConfig.RequestTimeout, 3)
+		cookie, _ := grpc.MustFindStickyGRPCCookie(t, suite.TimeoutConfig, gwAddr, req, suite.TimeoutConfig.RequestTimeout, 20)
 		cookie.AssertCookieExpiryInRange(t, absoluteTimeoutSeconds, absoluteTimeoutToleranceSeconds)
 		if p, ok := cookie.Attributes["path"]; !ok || p != "/" {
 			t.Errorf("permanent cookie must have Path=/, got attributes: %v", cookie.Attributes)

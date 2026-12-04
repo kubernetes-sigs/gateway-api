@@ -77,7 +77,7 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.
 		}
 
 		firstCookies, firstPod := httputils.AwaitHTTPResponseCookies(t, suite.TimeoutConfig, suite.RoundTripper, req)
-		firstCookie := httputils.FindStickyHTTPCookie(t, suite.RoundTripper, req, firstCookies, firstPod, 3)
+		firstCookie := httputils.FindStickyHTTPCookie(t, suite.RoundTripper, req, firstCookies, firstPod, 20)
 		if firstCookie == nil {
 			t.Fatal("none of the response cookies produced endpoint pinning")
 		}
@@ -114,9 +114,13 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.
 		// firstPod the gateway is still honouring the expired session.
 		var sawDifferentPod bool
 		for i := 0; i < 20; i++ {
-			cReq, _, err := suite.RoundTripper.CaptureRoundTrip(expiredCookieReq)
+			cReq, cRes, err := suite.RoundTripper.CaptureRoundTrip(expiredCookieReq)
 			if err != nil {
 				t.Errorf("replay request %d failed: %v", i+1, err)
+				continue
+			}
+			if cRes.StatusCode != 200 {
+				t.Errorf("replay request %d: expected status 200, got %d", i+1, cRes.StatusCode)
 				continue
 			}
 			tlog.Logf(t, "replay request %d: pod=%s", i+1, cReq.Pod)

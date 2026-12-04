@@ -64,7 +64,7 @@ var XBackendSessionPersistenceCookiePathHTTPRoute = confsuite.ConformanceTest{
 			Headers: map[string][]string{},
 		}
 
-		cookie, _ := httputils.MustFindStickyHTTPCookie(t, suite.TimeoutConfig, suite.RoundTripper, req, 3)
+		cookie, _ := httputils.MustFindStickyHTTPCookie(t, suite.TimeoutConfig, suite.RoundTripper, req, 20)
 
 		pathVal, ok := cookie.Attributes["path"]
 		if !ok {

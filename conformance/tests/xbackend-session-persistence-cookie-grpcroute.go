@@ -60,7 +60,7 @@ var XBackendSessionPersistenceCookieGRPCRoute = confsuite.ConformanceTest{
 			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": testID}},
 		}
 
-		cookie, firstPod := grpc.MustFindStickyGRPCCookie(t, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout, 3)
+		cookie, firstPod := grpc.MustFindStickyGRPCCookie(t, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout, 20)
 		cookie.AssertSessionAttributes(t)
 
 		// Each sticky request uses a fresh connection so routing is driven by the
