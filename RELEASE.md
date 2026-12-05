@@ -181,7 +181,7 @@ of the PR is the community consensus for a new release.
 - Run the `make build-openapi-json` command which will generate OpenAPIv2 schema files in the `release/` directory.
 - Attach the files in the `release/` directory to the GitHub release.
 - Update the `README.md` and `site/content/en/guides/getting-started/introduction.md` files to point links and examples to the new release.
-- Edit the text blurb in `hack/docsy-generate-conformance.py` to reflect the added past version if necessary.
+- Edit the text blurb in `tools/conformancetables/page/templates/page.md.tmpl` to reflect the added past version if necessary.
 
 #### For an **RC** release:
 - Update `pkg/consts/consts.go` with the new semver tag (like `v1.2.0-rc.1`) and any updates to the API review URL.
