@@ -30,7 +30,7 @@ spec:
             !matches(object.metadata.annotations['gateway.networking.k8s.io/bundle-version'], 'v0')
           )
         ))" #TODO Kubernetes 1.37: Migrate to kubernetes semver library
-      message: "Installing CRDs with version before v1.5.0 is prohibited by default. Uninstall ValidatingAdmissionPolicy safe-upgrades.gateway.networking.k8s.io to install older versions."
+      message: "Installing CRDs with version before v1.6.0 is prohibited by default. Uninstall ValidatingAdmissionPolicy safe-upgrades.gateway.networking.k8s.io to install older versions."
       reason: Invalid
 
 ---
