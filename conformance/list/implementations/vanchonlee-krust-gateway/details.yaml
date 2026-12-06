@@ -1,0 +1,16 @@
+apiVersion: gateway.networking.kubernetes.io/v1
+kind: ImplementationListDetails
+organization: vanchonlee
+project: krust-gateway
+fullName: Krust Gateway
+description: |
+  [Krust Gateway][krust-gateway] implements Gateway API. The xDS controller is
+  written in Go and the data plane is written in Rust, based on the
+  [Pingora][pingora] framework. Each Gateway gets its own proxy Deployment and
+  Service.
+
+  It is open source under the Apache License 2.0 and is not affiliated with or
+  endorsed by Cloudflare.
+
+  [krust-gateway]: https://github.com/vanchonlee/krust-gateway
+  [pingora]: https://github.com/cloudflare/pingora
