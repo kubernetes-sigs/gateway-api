@@ -88,14 +88,14 @@ var TCPRouteParentRefPortAndSectionName = confsuite.ConformanceTest{
 			routeNN := types.NamespacedName{Name: "tcp-route-by-port", Namespace: ns}
 			kubernetes.TCPRouteMustHaveParents(t, suite.Client, suite.TimeoutConfig, routeNN,
 				[]v1.RouteParentStatus{acceptedParent()}, false)
-			expectBackendForListener(t, "one", "tcp-echo-one")
+			expectBackendForListener(t, "one", "tcp-echo-attach-all")
 		})
 
 		t.Run("TCPRoute attaches to a TCP listener by sectionName", func(t *testing.T) {
 			routeNN := types.NamespacedName{Name: "tcp-route-by-section", Namespace: ns}
 			kubernetes.TCPRouteMustHaveParents(t, suite.Client, suite.TimeoutConfig, routeNN,
 				[]v1.RouteParentStatus{acceptedParent()}, false)
-			expectBackendForListener(t, "two", "tcp-echo-two")
+			expectBackendForListener(t, "two", "tcp-backend")
 		})
 
 		t.Run("TCPRoute attaches to a TCP listener by sectionName and port", func(t *testing.T) {
