@@ -87,8 +87,13 @@ var XBackendSessionPersistenceHeaderGRPCRoute = confsuite.ConformanceTest{
 				tlog.Logf(t, "empty response assertions (after %v)", elapsed)
 				return false
 			}
+			pod := resp.Response.GetAssertions().GetContext().GetPod()
+			if pod == "" {
+				tlog.Logf(t, "empty pod identity in response (after %v)", elapsed)
+				return false
+			}
 			sessionID = vals[0]
-			firstPod = resp.Response.GetAssertions().GetContext().GetPod()
+			firstPod = pod
 			tlog.Logf(t, "session established: %s=%q pod=%s", sessionHeaderName, sessionID, firstPod)
 			return true
 		})

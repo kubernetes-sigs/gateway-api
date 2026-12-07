@@ -88,6 +88,10 @@ var XBackendSessionPersistenceHeaderHTTPRoute = confsuite.ConformanceTest{
 				tlog.Logf(t, "no %q header in response (after %v)", sessionHeaderName, elapsed)
 				return false
 			}
+			if cReq.Pod == "" {
+				tlog.Logf(t, "empty pod identity in response (after %v)", elapsed)
+				return false
+			}
 			sessionID = vals[0]
 			firstPod = cReq.Pod
 			tlog.Logf(t, "session established: %s=%q pod=%s", sessionHeaderName, sessionID, firstPod)

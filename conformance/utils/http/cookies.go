@@ -123,8 +123,8 @@ func FindStickyHTTPCookie(t *testing.T, rt roundtripper.RoundTripper, baseReq ro
 		probeReq.Headers = headers
 		sticks := true
 		for i := 0; i < nProbes; i++ {
-			cReq, _, err := rt.CaptureRoundTrip(probeReq)
-			if err != nil || cReq.Pod != targetPod {
+			cReq, cRes, err := rt.CaptureRoundTrip(probeReq)
+			if err != nil || cRes.StatusCode != 200 || cReq.Pod == "" || cReq.Pod != targetPod {
 				sticks = false
 				break
 			}
@@ -245,6 +245,10 @@ func AwaitHTTPResponseCookies(t *testing.T, timeoutConfig config.TimeoutConfig, 
 		cs, err := ExtractResponseCookies(http.Header(cRes.Headers))
 		if err != nil {
 			tlog.Logf(t, "no session cookie in response (after %v): %v", elapsed, err)
+			return false
+		}
+		if cReq.Pod == "" {
+			tlog.Logf(t, "empty pod identity in response (after %v)", elapsed)
 			return false
 		}
 		cookies = cs

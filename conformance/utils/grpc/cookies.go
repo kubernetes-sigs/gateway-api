@@ -57,12 +57,13 @@ func AwaitGRPCResponseCookies(t *testing.T, timeoutConfig config.TimeoutConfig, 
 			tlog.Logf(t, "no session cookie in response (after %v): %v", elapsed, err)
 			return false
 		}
-		cookies = cs
-		if resp.Response != nil &&
-			resp.Response.GetAssertions() != nil &&
-			resp.Response.GetAssertions().GetContext() != nil {
-			pod = resp.Response.GetAssertions().GetContext().GetPod()
+		p := PodFromResponse(resp)
+		if p == "" {
+			tlog.Logf(t, "empty pod identity in response (after %v)", elapsed)
+			return false
 		}
+		cookies = cs
+		pod = p
 		tlog.Logf(t, "session established: %d cookie(s) pod=%s", len(cs), pod)
 		return true
 	})
@@ -161,11 +162,8 @@ func FindStickyGRPCCookie(t *testing.T, gwAddr string, baseReq ExpectedResponse,
 			cl := &DefaultClient{}
 			resp, err := cl.SendRPC(t, gwAddr, probeReq, requestTimeout)
 			cl.Close()
-			if err != nil ||
-				resp.Response == nil ||
-				resp.Response.GetAssertions() == nil ||
-				resp.Response.GetAssertions().GetContext() == nil ||
-				resp.Response.GetAssertions().GetContext().GetPod() != targetPod {
+			pod := PodFromResponse(resp)
+			if err != nil || resp.Code != codes.OK || pod == "" || pod != targetPod {
 				sticks = false
 				break
 			}

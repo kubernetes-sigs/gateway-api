@@ -147,9 +147,15 @@ var XBackendSessionPersistenceTrafficSplittingHTTPRoute = confsuite.ConformanceT
 
 		weight.AssertStickyWeightedDistribution(t,
 			func() (string, error) {
-				cReq, _, err := suite.RoundTripper.CaptureRoundTrip(bothReq)
+				cReq, cRes, err := suite.RoundTripper.CaptureRoundTrip(bothReq)
 				if err != nil {
 					return "", fmt.Errorf("roundtrip failed: %w", err)
+				}
+				if cRes.StatusCode != 200 {
+					return "", fmt.Errorf("expected status 200, got %d", cRes.StatusCode)
+				}
+				if cReq.Pod == "" {
+					return "", fmt.Errorf("empty pod identity")
 				}
 				return cReq.Pod, nil
 			},

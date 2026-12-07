@@ -24,6 +24,8 @@ import (
 
 	"k8s.io/apimachinery/pkg/types"
 
+	"google.golang.org/grpc/codes"
+
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
@@ -152,9 +154,12 @@ var XBackendSessionPersistenceTrafficSplittingGRPCRoute = confsuite.ConformanceT
 				if err != nil {
 					return "", fmt.Errorf("RPC failed: %w", err)
 				}
+				if resp.Code != codes.OK {
+					return "", fmt.Errorf("expected OK, got %s", resp.Code)
+				}
 				pod := grpc.PodFromResponse(resp)
 				if pod == "" {
-					return "", fmt.Errorf("empty response assertions")
+					return "", fmt.Errorf("empty pod identity")
 				}
 				return pod, nil
 			},

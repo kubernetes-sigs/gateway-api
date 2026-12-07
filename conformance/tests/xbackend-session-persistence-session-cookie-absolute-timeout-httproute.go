@@ -123,6 +123,10 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.
 				t.Errorf("replay request %d: expected status 200, got %d", i+1, cRes.StatusCode)
 				continue
 			}
+			if cReq.Pod == "" {
+				t.Errorf("replay request %d: empty pod identity", i+1)
+				continue
+			}
 			tlog.Logf(t, "replay request %d: pod=%s", i+1, cReq.Pod)
 			if cReq.Pod != firstPod {
 				sawDifferentPod = true

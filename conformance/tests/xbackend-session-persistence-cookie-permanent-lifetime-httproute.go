@@ -37,7 +37,7 @@ func init() {
 // Also referenced by xbackend-session-persistence-cookie-permanent-lifetime-grpcroute.go.
 const absoluteTimeoutSeconds int64 = 5 * 60
 
-// absoluteTimeoutToleranceSeconds is the ±tolerance for Max-Age/Expires comparisons.
+// absoluteTimeoutToleranceSeconds is the tolerance for Max-Age/Expires comparisons.
 const absoluteTimeoutToleranceSeconds int64 = 60
 
 var XBackendSessionPersistenceCookiePermanentLifetimeHTTPRoute = confsuite.ConformanceTest{
