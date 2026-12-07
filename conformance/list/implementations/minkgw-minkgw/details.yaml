@@ -1,0 +1,15 @@
+apiVersion: gateway.networking.kubernetes.io/v1
+kind: ImplementationListDetails
+organization: minkgw
+project: minkgw
+fullName: minkgw
+description: |
+  [minkgw][minkgw-repo] is a minimalist open source Kubernetes Gateway API implementation
+  written in Rust, serving traffic on [Rama][rama-repo]. It focuses on standard Gateway API
+  resources with no custom CRDs, dedicated per-Gateway data planes with zero-downtime reloads,
+  and pre-routing (GEP-5224) and post-routing (GEP-1494) `ExternalAuth` via Envoy `ext_authz`
+  v3 gRPC. Get started with the [quick start][minkgw-quickstart].
+
+  [minkgw-repo]: https://github.com/minkgw/minkgw
+  [minkgw-quickstart]: https://github.com/minkgw/minkgw#quick-start
+  [rama-repo]: https://github.com/plabayo/rama
