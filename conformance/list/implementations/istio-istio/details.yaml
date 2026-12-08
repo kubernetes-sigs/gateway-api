@@ -3,7 +3,7 @@ kind: ImplementationListDetails
 organization: istio
 project: istio
 fullName: Istio
-securityContact: istio-security-vulnerability-reports@googlegroups.com
+securityContact: security@istio.io
 description: |
   [Istio][istio] is an open source [service mesh][istio-mesh] and gateway implementation.
 
