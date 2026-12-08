@@ -155,6 +155,13 @@ The Backend resource is designed with a clear separation between Core and Extend
 
 This layering allows the Backend resource itself to move to Standard quickly (Core tests just validate "does Backend do what Service does"), while Extended features mature independently.
 
+Backend is a [union feature](/guides/implementers-guide/#union-feature-conformance): it is only useful when another
+feature references it, so an implementation that reports support for a Backend feature MUST support the
+combination with every applicable feature it reports. The applicable surfaces are:
+
+* `backendRefs` on `HTTPRoute`, `GRPCRoute`, `TCPRoute`, `TLSRoute`, and `UDPRoute`
+* `requestMirror` on `HTTPRoute` and `GRPCRoute`
+
 ## User Stories
 
 ### As an Application Developer (Service Alternative)

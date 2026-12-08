@@ -300,6 +300,9 @@ spec:
                         the packets, then 80% of packets must be dropped instead.
 
                         Support: Extended for Kubernetes Service
+
+
+                        Support: Extended for XBackend.
                       items:
                         description: |-
                           BackendRef defines how a Route should forward a request to a Kubernetes
@@ -1025,6 +1028,9 @@ spec:
                         the packets, then 80% of packets must be dropped instead.
 
                         Support: Extended for Kubernetes Service
+
+
+                        Support: Extended for XBackend.
                       items:
                         description: |-
                           BackendRef defines how a Route should forward a request to a Kubernetes

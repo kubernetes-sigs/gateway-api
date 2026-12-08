@@ -294,6 +294,10 @@ type GRPCRouteRule struct {
 	//
 	// Support: Core for Kubernetes Service
 	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
+	//
 	// Support: Implementation-specific for any other resource
 	//
 	// Support for weight: Core
@@ -651,6 +655,10 @@ type GRPCBackendRef struct {
 	// Support: Core for Kubernetes Service
 	//
 	// Support: Extended for Kubernetes ServiceImport
+	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
 	//
 	// Support: Implementation-specific for any other resource
 	//

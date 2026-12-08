@@ -25,6 +25,14 @@ This is especially useful for:
 - Setting backend connection protocol expectations.
 - Defining backend TLS settings directly on the backend destination.
 
+{{% alert color="info" title="Union Feature" %}}
+
+A Backend does not route traffic by itself. It is a union feature: a Route or
+filter uses it only when it references it, for example through `backendRefs` or
+the `requestMirror` filter.
+
+{{% /alert %}}
+
 ## Internal (in-cluster) destinations
 
 `Backend` uses `spec.endpointSelector` for defining internal destinations. To

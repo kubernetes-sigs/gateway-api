@@ -81,6 +81,10 @@ type HTTPBackendRefApplyConfiguration struct {
 	//
 	// Support: Core for Kubernetes Service
 	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
+	//
 	// Support: Implementation-specific for any other resource
 	//
 	// Support for weight: Core

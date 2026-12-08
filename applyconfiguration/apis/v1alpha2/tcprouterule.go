@@ -40,6 +40,10 @@ type TCPRouteRuleApplyConfiguration struct {
 	//
 	// Support: Core for Kubernetes Service
 	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
+	//
 	BackendRefs []apisv1.BackendRefApplyConfiguration `json:"backendRefs,omitempty"`
 }
 
