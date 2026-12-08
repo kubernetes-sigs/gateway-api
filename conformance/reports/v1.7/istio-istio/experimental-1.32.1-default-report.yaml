@@ -7,6 +7,7 @@ implementation:
   - '@istio/maintainers'
   organization: istio
   project: istio
+  securityContact: istio-security-vulnerability-reports@googlegroups.com
   url: https://istio.io/
   version: "1.32"
 kind: ConformanceReport
