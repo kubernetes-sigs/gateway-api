@@ -8,5 +8,6 @@ approvers:
 
 reviewers:
   - gateway-api-maintainers
+  - gateway-api-ai-leads
   - gateway-api-mesh-leads
   - gateway-api-doc-approvers
