@@ -3,6 +3,7 @@ kind: ImplementationListDetails
 organization: cilium
 project: cilium
 fullName: Cilium
+securityContact: security@cilium.io
 description: |
   [Cilium][cilium] is an eBPF-based networking, observability and security
   solution for Kubernetes and other networking environments. It includes [Cilium
