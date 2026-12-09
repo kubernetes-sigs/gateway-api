@@ -27,6 +27,9 @@ GOBIN=${GOBIN:-${GOPATH}/bin}
 REMOTE=${REMOTE:-origin}
 
 readonly GOTOOL="go tool"
+# Pass --max-depth via CLI flag because crd-ref-docs ignores processor.maxDepth in crd-ref-docs.yaml.
+# apis/v1 exceeds the default max-depth of 10 (requiring >= 13 in archived builds); 25 avoids silent type truncation while leaving headroom.
+readonly MAX_DEPTH=25
 
 echo $GOBIN
 
@@ -80,6 +83,7 @@ EOF
         --config=crd-ref-docs.yaml \
         --templates-dir=${PWD}/hack/crd-ref-templates/ \
         --renderer=markdown \
+        --max-depth=${MAX_DEPTH} \
         --output-path=${PWD}/site/content/en/reference/api-spec/${docpath}/spec.md
 
     $GOTOOL crd-ref-docs \
@@ -87,6 +91,7 @@ EOF
         --config=crd-ref-docs.yaml \
         --templates-dir=${PWD}/hack/crd-ref-templates/ \
         --renderer=markdown \
+        --max-depth=${MAX_DEPTH} \
         --output-path=${PWD}/site/content/en/reference/api-spec/${docpath}/specx.md
 
     # Replace the weight placeholder in the generated files
