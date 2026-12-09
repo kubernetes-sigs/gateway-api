@@ -4,9 +4,10 @@ gatewayAPIChannel: experimental
 gatewayAPIVersion: v1.7.0
 implementation:
   contact:
-  - '@minkgw'
+  - '@vicaya'
   organization: minkgw
   project: minkgw
+  securityContact: security@skyc2.com
   url: https://github.com/minkgw/minkgw
   version: 0.5.0
 kind: ConformanceReport
