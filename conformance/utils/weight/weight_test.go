@@ -214,7 +214,59 @@ func TestExpectWeightedDistribution(t *testing.T) {
 		}
 
 		ExpectWeightedDistribution(t, timeoutConfig, sender, expectedWeights)
-		assert.GreaterOrEqual(t, round.Load(), int32(2))
+		assert.GreaterOrEqual(t, round.Load(), int32(3))
+	})
+
+	t.Run("requires two consecutive successful rounds", func(t *testing.T) {
+		var round atomic.Int32
+		var reqCount atomic.Int32
+
+		sender := NewFunctionBasedSender(func() (string, error) {
+			currReq := reqCount.Add(1)
+			if currReq%500 == 1 {
+				round.Add(1)
+			}
+
+			// Round 1 passes, round 2 fails (resets streak), rounds 3 and 4 pass
+			if round.Load() == 2 {
+				return "backend-v1-5746b847bc-pod1", nil
+			}
+			if (currReq % 500) < 350 {
+				return "backend-v1-5746b847bc-pod1", nil
+			}
+			return "backend-v2-5746b847bc-pod2", nil
+		})
+
+		expectedWeights := map[string]float64{
+			"backend-v1": 0.7,
+			"backend-v2": 0.3,
+		}
+
+		ExpectWeightedDistribution(t, timeoutConfig, sender, expectedWeights)
+		assert.GreaterOrEqual(t, round.Load(), int32(4))
+	})
+
+	t.Run("fails when distribution never converges before timeout", func(t *testing.T) {
+		shortTimeout := config.TimeoutConfig{
+			MaxTimeToConsistency: 50 * time.Millisecond,
+			RequestTimeout:       10 * time.Millisecond,
+			DefaultPollInterval:  10 * time.Millisecond,
+		}
+		sender := NewFunctionBasedSender(func() (string, error) {
+			return "backend-v1-5746b847bc-pod1", nil
+		})
+
+		expectedWeights := map[string]float64{
+			"backend-v1": 0.7,
+			"backend-v2": 0.3,
+		}
+
+		err := pollWeightedDistribution(t, shortTimeout, func() error {
+			return TestWeightedDistribution(sender, expectedWeights)
+		})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "weighted distribution check failed after")
+		assert.Contains(t, err.Error(), "last check error:")
 	})
 }
 
@@ -273,6 +325,33 @@ func TestExpectWeightedDistributionBatch(t *testing.T) {
 		}
 
 		ExpectWeightedDistributionBatch(t, timeoutConfig, sender, expectedWeights)
-		assert.GreaterOrEqual(t, attempt.Load(), int32(2))
+		assert.GreaterOrEqual(t, attempt.Load(), int32(3))
+	})
+
+	t.Run("fails when batch distribution never converges before timeout", func(t *testing.T) {
+		shortTimeout := config.TimeoutConfig{
+			MaxTimeToConsistency: 50 * time.Millisecond,
+			RequestTimeout:       10 * time.Millisecond,
+			DefaultPollInterval:  10 * time.Millisecond,
+		}
+		sender := NewBatchFunctionBasedSender(func(count int) ([]string, error) {
+			res := make([]string, count)
+			for i := range count {
+				res[i] = "backend-v1-5746b847bc-pod1"
+			}
+			return res, nil
+		})
+
+		expectedWeights := map[string]float64{
+			"backend-v1": 0.7,
+			"backend-v2": 0.3,
+		}
+
+		err := pollWeightedDistribution(t, shortTimeout, func() error {
+			return TestWeightedDistributionBatch(sender, expectedWeights)
+		})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "weighted distribution check failed after")
+		assert.Contains(t, err.Error(), "last check error:")
 	})
 }
