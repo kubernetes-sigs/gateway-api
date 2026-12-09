@@ -34,7 +34,7 @@ func init() {
 
 var HTTPRouteExternalAuthForwardBodyLimit = confsuite.ConformanceTest{
 	ShortName:   "HTTPRouteExternalAuthForwardBodyLimit",
-	Description: "An HTTPRoute with external authorization rejects request bodies exceeding forwardBody.maxSize with a 4xx response",
+	Description: "An HTTPRoute with external authorization rejects request bodies exceeding forwardBody.maxSize with a 403 or 413 response",
 	Manifests:   []string{"tests/httproute-external-auth-forward-body-limit.yaml"},
 	Features: []features.FeatureName{
 		features.SupportGateway,
@@ -49,11 +49,6 @@ var HTTPRouteExternalAuthForwardBodyLimit = confsuite.ConformanceTest{
 		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
 		gwAddr := kubernetes.GatewayAndHTTPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-
-		var rejectionStatusCodes []int
-		for code := 400; code < 500; code++ {
-			rejectionStatusCodes = append(rejectionStatusCodes, code)
-		}
 
 		testCases := []http.ExpectedResponse{
 			{
@@ -79,13 +74,13 @@ var HTTPRouteExternalAuthForwardBodyLimit = confsuite.ConformanceTest{
 				Namespace: ns,
 			},
 			{
-				TestCaseName: "body exceeding maxSize is rejected with a 4xx response",
+				TestCaseName: "body exceeding maxSize is rejected with a 403 or 413 response",
 				Request: http.Request{
 					Method: "POST",
 					Path:   "/external-auth-forward-body-limit",
 					Body:   strings.Repeat("a", 1025),
 				},
-				Response: http.Response{StatusCodes: rejectionStatusCodes},
+				Response: http.Response{StatusCodes: []int{403, 413}},
 			},
 		}
 
