@@ -252,18 +252,18 @@ func pollWeightedDistribution(t *testing.T, timeoutConfig config.TimeoutConfig, 
 	consecutiveSuccesses := 0
 	err := wait.PollUntilContextTimeout(t.Context(), timeoutConfig.DefaultPollInterval, timeoutConfig.MaxTimeToConsistency, true,
 		func(_ context.Context) (bool, error) {
-			if checkErr := check(); checkErr == nil {
+			checkErr := check()
+			if checkErr == nil {
 				consecutiveSuccesses++
 				if consecutiveSuccesses >= requiredConsecutiveSuccesses {
 					return true, nil
 				}
 				return false, nil
-			} else {
-				lastErr = checkErr
-				consecutiveSuccesses = 0
-				tlog.Logf(t, "weighted distribution check failed, will retry: %s", lastErr)
-				return false, nil
 			}
+			lastErr = checkErr
+			consecutiveSuccesses = 0
+			tlog.Logf(t, "weighted distribution check failed, will retry: %s", lastErr)
+			return false, nil
 		})
 	if err != nil {
 		if lastErr != nil {
