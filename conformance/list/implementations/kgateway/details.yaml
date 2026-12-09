@@ -3,6 +3,7 @@ kind: ImplementationListDetails
 organization: kgateway-dev
 project: kgateway
 fullName: Kgateway
+securityContact: kgateway-vulnerability-reports@googlegroups.com
 description: |
   The [kgateway] project is a feature-rich, Kubernetes-native ingress controller and next-generation API gateway.
   It is focused on maintaining a great HTTP experience, extending features for advanced routing in scenarios such as AI and MCP gateways, and interoperating with a service mesh such as Istio in both ambient and sidecar modes.
