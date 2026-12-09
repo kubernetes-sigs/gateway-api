@@ -3364,7 +3364,7 @@ func schema_sigsk8sio_gateway_api_apis_v1_ForwardBodyConfig(ref common.Reference
 				Properties: map[string]spec.Schema{
 					"maxSize": {
 						SchemaProps: spec.SchemaProps{
-							Description: "MaxSize specifies how large in bytes the largest body that will be buffered and sent to the authorization server. If the body size is larger than `maxSize`, then the body sent to the authorization server must be truncated to `maxSize` bytes.\n\nExperimental note: This behavior needs to be checked against various dataplanes; it may need to be changed. See https://github.com/kubernetes-sigs/gateway-api/pull/4001#discussion_r2291405746 for more.\n\nIf 0, the body will not be sent to the authorization server.",
+							Description: "MaxSize specifies how large in bytes the largest body that will be buffered and sent to the authorization server. If the body size is larger than `maxSize`, then the body must be rejected with a 4xx series error, and fail processing of the filter.\n\nIf unset, or set to 0, the body will not be sent to the authorization server.",
 							Type:        []string{"integer"},
 							Format:      "int32",
 						},
