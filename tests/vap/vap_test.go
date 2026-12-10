@@ -256,7 +256,7 @@ func TestVAPValidation(t *testing.T) {
 					if v.fail {
 						require.Error(t, err, "version %s should be blocked", v.version)
 						assert.Contains(t, output, "ValidatingAdmissionPolicy 'safe-upgrades.gateway.networking.k8s.io' with binding 'safe-upgrades.gateway.networking.k8s.io' denied request")
-						assert.Contains(t, output, "Installing CRDs with version before v1.5.0 is prohibited by default")
+						assert.Contains(t, output, "Installing CRDs with version before v1.6.0 is prohibited by default")
 					} else {
 						require.NoError(t, err, "output", output)
 					}
