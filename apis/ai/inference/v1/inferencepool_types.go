@@ -406,7 +406,7 @@ type ParentReference struct {
 	// Note that when a namespace different than the local namespace is specified,
 	// a ReferenceGrant object is required in the referent namespace to allow that
 	// namespace's owner to accept the reference. See the ReferenceGrant
-	// documentation for details: https://gateway-api.sigs.k8s.io/reference/api-types/referencegrant/
+	// documentation for details: https://gateway-api.sigs.k8s.io/api-types/referencegrant/
 	//
 	// +optional
 	Namespace Namespace `json:"namespace,omitempty"`
