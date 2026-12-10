@@ -1811,8 +1811,8 @@ type HTTPAuthConfig struct {
 type ForwardBodyConfig struct {
 	// MaxSize specifies how large in bytes the largest body that will be buffered
 	// and sent to the authorization server. If the body size is larger than
-	// `maxSize`, then the body must be rejected with a 403 or 413 status code, and
-	// fail processing of the filter.
+	// `maxSize`, then the request must be rejected with a 413 status code,
+	// and fail processing of the filter.
 	//
 	// If unset, or set to 0, the body will not be sent to the authorization server.
 	// +optional

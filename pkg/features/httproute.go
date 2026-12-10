@@ -127,7 +127,7 @@ const (
 	// This option indicates support for HTTPRoute external authorization using HTTP (extended conformance).
 	SupportHTTPRouteExternalAuthHTTP FeatureName = "HTTPRouteExternalAuthHTTP"
 
-	// This option indicates support for forwarding the body of the client request as part of the HTTPExtAuth filter (extended conformance).
+	// This option indicates support for forwarding the body of the client request as part of the HTTPExternalAuth filter (extended conformance).
 	SupportHTTPRouteExternalAuthForwardBody FeatureName = "HTTPRouteExternalAuthForwardBody"
 )
 
