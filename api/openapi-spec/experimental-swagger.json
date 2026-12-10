@@ -18392,7 +18392,7 @@
 			"type": "object",
 			"properties": {
 				"maxSize": {
-					"description": "MaxSize specifies how large in bytes the largest body that will be buffered and sent to the authorization server. If the body size is larger than `maxSize`, then the body must be rejected with a 403 or 413 status code, and fail processing of the filter.\n\nIf unset, or set to 0, the body will not be sent to the authorization server.",
+					"description": "MaxSize specifies how large in bytes the largest body that will be buffered and sent to the authorization server. If the body size is larger than `maxSize`, then the request must be rejected with a 413 status code, and fail processing of the filter.\n\nIf unset, or set to 0, the body will not be sent to the authorization server.",
 					"type": "integer",
 					"format": "int32"
 				}
@@ -19277,7 +19277,7 @@
 					"$ref": "io.k8s.networking.gateway.v1.BackendObjectReference"
 				},
 				"forwardBody": {
-					"description": "ForwardBody controls if requests to the authorization server should include the body of the client request; and if so, how big that body is allowed to be.\n\nIt is expected that implementations will buffer the request body up to `forwardBody.maxSize` bytes. Bodies over that size must be rejected with a 403 or 413 status code, and fail processing of the filter.\n\nIf unset, or `forwardBody.maxSize` is set to `0`, then the body will not be forwarded.\n\nFeature Name: HTTPRouteExternalAuthForwardBody",
+					"description": "ForwardBody controls if requests to the authorization server should include the body of the client request; and if so, how big that body is allowed to be.\n\nIt is expected that implementations will buffer the request body up to `forwardBody.maxSize` bytes. Bodies over that size must be rejected with a 413 status code, and fail processing of the filter.\n\nIf unset, or `forwardBody.maxSize` is set to `0`, then the body will not be forwarded.\n\nFeature Name: HTTPRouteExternalAuthForwardBody",
 					"$ref": "io.k8s.networking.gateway.v1.ForwardBodyConfig"
 				},
 				"grpc": {

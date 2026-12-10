@@ -78,8 +78,8 @@ type HTTPExternalAuthFilterApplyConfiguration struct {
 	// to be.
 	//
 	// It is expected that implementations will buffer the request body up to
-	// `forwardBody.maxSize` bytes. Bodies over that size must be rejected with a
-	// 403 or 413 status code, and fail processing of the filter.
+	// `forwardBody.maxSize` bytes. Bodies over that size must be rejected with
+	// a 413 status code, and fail processing of the filter.
 	//
 	// If unset, or `forwardBody.maxSize` is set to `0`, then the body will not
 	// be forwarded.
