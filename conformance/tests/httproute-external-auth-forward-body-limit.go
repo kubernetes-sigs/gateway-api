@@ -36,7 +36,7 @@ var HTTPRouteExternalAuthForwardBodyLimit = confsuite.ConformanceTest{
 	ShortName:   "HTTPRouteExternalAuthForwardBodyLimit",
 	Description: "An HTTPRoute with external authorization rejects request bodies exceeding forwardBody.maxSize with a 403 or 413 response",
 	Manifests:   []string{"tests/httproute-external-auth-forward-body-limit.yaml"},
-	Parallel: true,
+	Parallel:    true,
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportHTTPRoute,
