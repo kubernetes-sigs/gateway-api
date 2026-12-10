@@ -49,13 +49,20 @@ link_title_spec="Standard"
 link_title_specx="Experimental"
 
 for i in "${arr[@]}"; do
-    tmpdir=$(mktemp -d --tmpdir=${PWD}/tmp)
+    if [ "$i" == "main" ]; then
+        # Generate the development docs from the checked out code rather than
+        # from the remote main branch, so that changes that are not merged yet
+        # (e.g. an incoming PR) are the ones being built and verified.
+        srcdir=${PWD}
+    else
+        srcdir=$(mktemp -d --tmpdir=${PWD}/tmp)
 
-    git fetch "${REMOTE}" "${i}" || {
-        echo "Branch ${i} not found on ${REMOTE}. Try: REMOTE=upstream $0"
-        exit 1
-    }
-    git archive --format=tar FETCH_HEAD apis apisx | tar -x -C "${tmpdir}"
+        git fetch "${REMOTE}" "${i}" || {
+            echo "Branch ${i} not found on ${REMOTE}. Try: REMOTE=upstream $0"
+            exit 1
+        }
+        git archive --format=tar FETCH_HEAD apis apisx | tar -x -C "${srcdir}"
+    fi
 
     # Start removing any "release-" prefix from docpath
     docpath=${i#"release-"}
@@ -79,7 +86,7 @@ weight: ${weight}
 EOF
 
     $GOTOOL crd-ref-docs \
-        --source-path=${tmpdir}/apis \
+        --source-path=${srcdir}/apis \
         --config=crd-ref-docs.yaml \
         --templates-dir=${PWD}/hack/crd-ref-templates/ \
         --renderer=markdown \
@@ -87,7 +94,7 @@ EOF
         --output-path=${PWD}/site/content/en/reference/api-spec/${docpath}/spec.md
 
     $GOTOOL crd-ref-docs \
-        --source-path=${tmpdir}/apisx \
+        --source-path=${srcdir}/apisx \
         --config=crd-ref-docs.yaml \
         --templates-dir=${PWD}/hack/crd-ref-templates/ \
         --renderer=markdown \
