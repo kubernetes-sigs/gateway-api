@@ -3,6 +3,7 @@ kind: ImplementationListDetails
 organization: Kong
 project: kong-operator
 fullName: Kong Operator
+securityContact: vulnerability@konghq.com
 description: |
   [Kong][kong] is an open source API Gateway built for hybrid and multi-cloud environments.
 
