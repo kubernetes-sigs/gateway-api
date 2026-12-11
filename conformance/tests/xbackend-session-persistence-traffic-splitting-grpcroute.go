@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -18,6 +18,7 @@ package tests
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -78,17 +79,21 @@ var XBackendSessionPersistenceTrafficSplittingGRPCRoute = confsuite.ConformanceT
 		// and grpc-infra-backend-v2. Explicit cookie.name in the manifest guarantees
 		// distinct names (session-split-grpc-v1 / session-split-grpc-v2).
 		var (
-			cookieV1 *httputils.CookieInfo
-			cookieV2 *httputils.CookieInfo
+			cookieV1 *http.Cookie
+			cookieV2 *http.Cookie
 			podV1    string
 			podV2    string
 		)
 		httputils.AwaitConvergence(t, suite.TimeoutConfig, func(elapsed time.Duration) bool {
-			c := &grpc.DefaultClient{}
-			defer c.Close()
-			resp, err := c.SendRPC(t, gwAddr, cookielessReq, suite.TimeoutConfig.RequestTimeout)
+			cl, closeCl := grpc.NewPerRequestClient(suite.GRPCClient)
+			resp, err := cl.SendRPC(t, gwAddr, cookielessReq, suite.TimeoutConfig.RequestTimeout)
+			closeCl()
 			if err != nil {
 				tlog.Logf(t, "RPC failed: %v (after %v)", err, elapsed)
+				return false
+			}
+			if resp.Code != codes.OK {
+				tlog.Logf(t, "RPC returned non-OK status %s (after %v)", resp.Code, elapsed)
 				return false
 			}
 			cs, err := httputils.ExtractResponseCookies(grpc.ResponseHTTPHeader(resp))
@@ -124,8 +129,8 @@ var XBackendSessionPersistenceTrafficSplittingGRPCRoute = confsuite.ConformanceT
 		if cookieV2 == nil {
 			t.Fatal("timed out before establishing a session with grpc-infra-backend-v2")
 		}
-		cookieV1.AssertSessionAttributes(t)
-		cookieV2.AssertSessionAttributes(t)
+		httputils.AssertSessionAttributes(t, cookieV1)
+		httputils.AssertSessionAttributes(t, cookieV2)
 
 		// Phase 2: distribution check with both cookies + concurrent stickiness tracking.
 		bothCookie := cookieV1.Name + "=" + cookieV1.Value + "; " +
@@ -148,9 +153,9 @@ var XBackendSessionPersistenceTrafficSplittingGRPCRoute = confsuite.ConformanceT
 		// same pod (session persistence within the backend is honoured).
 		weight.AssertStickyWeightedDistribution(t,
 			func() (string, error) {
-				c := &grpc.DefaultClient{}
-				resp, err := c.SendRPC(t, gwAddr, bothReq, suite.TimeoutConfig.RequestTimeout)
-				c.Close()
+				cl, closeCl := grpc.NewPerRequestClient(suite.GRPCClient)
+				resp, err := cl.SendRPC(t, gwAddr, bothReq, suite.TimeoutConfig.RequestTimeout)
+				closeCl()
 				if err != nil {
 					return "", fmt.Errorf("RPC failed: %w", err)
 				}

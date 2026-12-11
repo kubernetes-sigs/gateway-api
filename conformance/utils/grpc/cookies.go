@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -28,18 +28,29 @@ import (
 	"sigs.k8s.io/gateway-api/conformance/utils/tlog"
 )
 
+// NewPerRequestClient returns the injected client unchanged (with a no-op
+// closer), or creates a fresh DefaultClient (with its Close as the closer).
+func NewPerRequestClient(injected Client) (Client, func()) {
+	if injected != nil {
+		return injected, func() {}
+	}
+	dc := &DefaultClient{}
+	return dc, dc.Close
+}
+
 // AwaitGRPCResponseCookies drives AwaitConvergence until a gRPC response carries
 // at least one set-cookie header, then returns ALL cookies and the backend pod name.
 // Callers should use httputils.FindCookieByName to identify the session persistence
-// cookie by its configured name.
-func AwaitGRPCResponseCookies(t *testing.T, timeoutConfig config.TimeoutConfig, gwAddr string, req ExpectedResponse, requestTimeout time.Duration) ([]*httputils.CookieInfo, string) {
+// cookie by its configured name. Pass suite.GRPCClient so that implementations
+// whose Gateway is not directly dialable can still run this test.
+func AwaitGRPCResponseCookies(t *testing.T, suiteClient Client, timeoutConfig config.TimeoutConfig, gwAddr string, req ExpectedResponse, requestTimeout time.Duration) ([]*nethttp.Cookie, string) {
 	t.Helper()
-	var cookies []*httputils.CookieInfo
+	var cookies []*nethttp.Cookie
 	var pod string
 	httputils.AwaitConvergence(t, timeoutConfig, func(elapsed time.Duration) bool {
-		c := &DefaultClient{}
-		defer c.Close()
-		resp, err := c.SendRPC(t, gwAddr, req, requestTimeout)
+		cl, closeCl := NewPerRequestClient(suiteClient)
+		resp, err := cl.SendRPC(t, gwAddr, req, requestTimeout)
+		closeCl()
 		if err != nil {
 			tlog.Logf(t, "RPC failed: %v (after %v)", err, elapsed)
 			return false
@@ -48,11 +59,7 @@ func AwaitGRPCResponseCookies(t *testing.T, timeoutConfig config.TimeoutConfig, 
 			tlog.Logf(t, "RPC returned non-OK status %s (after %v)", resp.Code, elapsed)
 			return false
 		}
-		h := make(nethttp.Header)
-		for k, v := range *resp.Headers {
-			h[nethttp.CanonicalHeaderKey(k)] = v
-		}
-		cs, err := httputils.ExtractResponseCookies(h)
+		cs, err := httputils.ExtractResponseCookies(ResponseHTTPHeader(resp))
 		if err != nil {
 			tlog.Logf(t, "no session cookie in response (after %v): %v", elapsed, err)
 			return false
@@ -72,9 +79,9 @@ func AwaitGRPCResponseCookies(t *testing.T, timeoutConfig config.TimeoutConfig, 
 
 // AwaitGRPCResponseCookie is a convenience wrapper around AwaitGRPCResponseCookies
 // for callers that use a known cookie name configured via cookie.name on the XBackend.
-func AwaitGRPCResponseCookie(t *testing.T, timeoutConfig config.TimeoutConfig, gwAddr string, req ExpectedResponse, requestTimeout time.Duration, name string) (*httputils.CookieInfo, string) {
+func AwaitGRPCResponseCookie(t *testing.T, suiteClient Client, timeoutConfig config.TimeoutConfig, gwAddr string, req ExpectedResponse, requestTimeout time.Duration, name string) (*nethttp.Cookie, string) {
 	t.Helper()
-	cookies, pod := AwaitGRPCResponseCookies(t, timeoutConfig, gwAddr, req, requestTimeout)
+	cookies, pod := AwaitGRPCResponseCookies(t, suiteClient, timeoutConfig, gwAddr, req, requestTimeout)
 	if c := httputils.FindCookieByName(cookies, name); c != nil {
 		return c, pod
 	}
@@ -106,10 +113,11 @@ func PodFromResponse(resp *Response) string {
 
 // MustFindStickyGRPCCookie combines AwaitGRPCResponseCookies, FindStickyGRPCCookie,
 // and a nil guard. It fails the test immediately if no cookie produces pinning.
-func MustFindStickyGRPCCookie(t *testing.T, timeoutConfig config.TimeoutConfig, gwAddr string, req ExpectedResponse, requestTimeout time.Duration, nProbes int) (*httputils.CookieInfo, string) {
+// Pass suite.GRPCClient so implementations with non-directly-dialable Gateways work.
+func MustFindStickyGRPCCookie(t *testing.T, suiteClient Client, timeoutConfig config.TimeoutConfig, gwAddr string, req ExpectedResponse, requestTimeout time.Duration, nProbes int) (*nethttp.Cookie, string) {
 	t.Helper()
-	cookies, firstPod := AwaitGRPCResponseCookies(t, timeoutConfig, gwAddr, req, requestTimeout)
-	cookie := FindStickyGRPCCookie(t, gwAddr, req, cookies, firstPod, requestTimeout, nProbes)
+	cookies, firstPod := AwaitGRPCResponseCookies(t, suiteClient, timeoutConfig, gwAddr, req, requestTimeout)
+	cookie := FindStickyGRPCCookie(t, suiteClient, gwAddr, req, cookies, firstPod, requestTimeout, nProbes)
 	if cookie == nil {
 		t.Fatal("none of the response cookies produced endpoint pinning")
 	}
@@ -119,19 +127,24 @@ func MustFindStickyGRPCCookie(t *testing.T, timeoutConfig config.TimeoutConfig, 
 // AssertGRPCStickyRequests sends count requests using stickyReq and asserts
 // that every response routes to firstPod. reason describes what session
 // mechanism is under test (e.g. "session cookie", "session header").
-func AssertGRPCStickyRequests(t *testing.T, gwAddr string, stickyReq ExpectedResponse, firstPod, reason string, count int, requestTimeout time.Duration) {
+// Pass suite.GRPCClient so implementations with non-directly-dialable Gateways work.
+func AssertGRPCStickyRequests(t *testing.T, suiteClient Client, gwAddr string, stickyReq ExpectedResponse, firstPod, reason string, count int, requestTimeout time.Duration) {
 	t.Helper()
 	for i := 0; i < count; i++ {
-		cl := &DefaultClient{}
+		cl, closeCl := NewPerRequestClient(suiteClient)
 		resp, err := cl.SendRPC(t, gwAddr, stickyReq, requestTimeout)
-		cl.Close()
+		closeCl()
 		if err != nil {
 			t.Errorf("sticky request %d failed: %v", i+1, err)
 			continue
 		}
+		if resp.Code != codes.OK {
+			t.Errorf("sticky request %d: expected OK, got %s", i+1, resp.Code)
+			continue
+		}
 		pod := PodFromResponse(resp)
 		if pod == "" {
-			t.Errorf("sticky request %d: empty response assertions", i+1)
+			t.Errorf("sticky request %d: empty pod identity", i+1)
 			continue
 		}
 		tlog.Logf(t, "sticky request %d: pod=%s", i+1, pod)
@@ -144,7 +157,8 @@ func AssertGRPCStickyRequests(t *testing.T, gwAddr string, stickyReq ExpectedRes
 // FindStickyGRPCCookie probes each candidate cookie with nProbes gRPC requests and
 // returns the first one for which all probes route to targetPod, confirming it as
 // the session persistence cookie. Returns nil if no candidate sticks.
-func FindStickyGRPCCookie(t *testing.T, gwAddr string, baseReq ExpectedResponse, candidates []*httputils.CookieInfo, targetPod string, requestTimeout time.Duration, nProbes int) *httputils.CookieInfo {
+// Pass suite.GRPCClient so implementations with non-directly-dialable Gateways work.
+func FindStickyGRPCCookie(t *testing.T, suiteClient Client, gwAddr string, baseReq ExpectedResponse, candidates []*nethttp.Cookie, targetPod string, requestTimeout time.Duration, nProbes int) *nethttp.Cookie {
 	t.Helper()
 	for _, c := range candidates {
 		metadata := make(map[string]string)
@@ -159,9 +173,9 @@ func FindStickyGRPCCookie(t *testing.T, gwAddr string, baseReq ExpectedResponse,
 
 		sticks := true
 		for i := 0; i < nProbes; i++ {
-			cl := &DefaultClient{}
+			cl, closeCl := NewPerRequestClient(suiteClient)
 			resp, err := cl.SendRPC(t, gwAddr, probeReq, requestTimeout)
-			cl.Close()
+			closeCl()
 			pod := PodFromResponse(resp)
 			if err != nil || resp.Code != codes.OK || pod == "" || pod != targetPod {
 				sticks = false

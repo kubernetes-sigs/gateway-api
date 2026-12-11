@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -68,9 +68,9 @@ var XBackendSessionPersistenceCookiePermanentLifetimeHTTPRoute = confsuite.Confo
 		}
 
 		cookie, _ := httputils.MustFindStickyHTTPCookie(t, suite.TimeoutConfig, suite.RoundTripper, req, 20)
-		cookie.AssertCookieExpiryInRange(t, absoluteTimeoutSeconds, absoluteTimeoutToleranceSeconds)
-		if p, ok := cookie.Attributes["path"]; !ok || p != "/" {
-			t.Errorf("permanent cookie must have Path=/, got attributes: %v", cookie.Attributes)
+		httputils.AssertCookieExpiryInRange(t, cookie, absoluteTimeoutSeconds, absoluteTimeoutToleranceSeconds)
+		if cookie.Path != "/" {
+			t.Errorf("permanent cookie must have Path=/, got %q", cookie.Path)
 		}
 	},
 }

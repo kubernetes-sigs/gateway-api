@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -24,6 +24,7 @@ import (
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
+	httputils "sigs.k8s.io/gateway-api/conformance/utils/http"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
 	confsuite "sigs.k8s.io/gateway-api/conformance/utils/suite"
 	"sigs.k8s.io/gateway-api/pkg/features"
@@ -60,8 +61,8 @@ var XBackendSessionPersistenceCookieGRPCRoute = confsuite.ConformanceTest{
 			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": testID}},
 		}
 
-		cookie, firstPod := grpc.MustFindStickyGRPCCookie(t, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout, 20)
-		cookie.AssertSessionAttributes(t)
+		cookie, firstPod := grpc.MustFindStickyGRPCCookie(t, suite.GRPCClient, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout, 20)
+		httputils.AssertSessionAttributes(t, cookie)
 
 		// Each sticky request uses a fresh connection so routing is driven by the
 		// cookie metadata, not connection-level affinity.
@@ -74,6 +75,6 @@ var XBackendSessionPersistenceCookieGRPCRoute = confsuite.ConformanceTest{
 				},
 			},
 		}
-		grpc.AssertGRPCStickyRequests(t, gwAddr, stickyReq, firstPod, "session cookie", 50, suite.TimeoutConfig.RequestTimeout)
+		grpc.AssertGRPCStickyRequests(t, suite.GRPCClient, gwAddr, stickyReq, firstPod, "session cookie", 50, suite.TimeoutConfig.RequestTimeout)
 	},
 }

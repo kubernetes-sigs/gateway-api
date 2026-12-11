@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -66,13 +66,8 @@ var XBackendSessionPersistenceCookiePathHTTPRoute = confsuite.ConformanceTest{
 
 		cookie, _ := httputils.MustFindStickyHTTPCookie(t, suite.TimeoutConfig, suite.RoundTripper, req, 20)
 
-		pathVal, ok := cookie.Attributes["path"]
-		if !ok {
-			t.Errorf("session cookie must have a Path attribute, got attributes: %v", cookie.Attributes)
-			return
-		}
-		if pathVal != expectedCookiePath {
-			t.Errorf("expected cookie Path=%q, got %q", expectedCookiePath, pathVal)
+		if cookie.Path != expectedCookiePath {
+			t.Errorf("expected cookie Path=%q, got %q", expectedCookiePath, cookie.Path)
 		}
 	},
 }

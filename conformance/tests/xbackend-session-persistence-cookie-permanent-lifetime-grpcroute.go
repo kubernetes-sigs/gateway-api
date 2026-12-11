@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -24,6 +24,7 @@ import (
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
+	httputils "sigs.k8s.io/gateway-api/conformance/utils/http"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
 	confsuite "sigs.k8s.io/gateway-api/conformance/utils/suite"
 	"sigs.k8s.io/gateway-api/pkg/features"
@@ -59,10 +60,10 @@ var XBackendSessionPersistenceCookiePermanentLifetimeGRPCRoute = confsuite.Confo
 			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": "xbackend-sp-cookie-permanent-grpc"}},
 		}
 
-		cookie, _ := grpc.MustFindStickyGRPCCookie(t, suite.TimeoutConfig, gwAddr, req, suite.TimeoutConfig.RequestTimeout, 20)
-		cookie.AssertCookieExpiryInRange(t, absoluteTimeoutSeconds, absoluteTimeoutToleranceSeconds)
-		if p, ok := cookie.Attributes["path"]; !ok || p != "/" {
-			t.Errorf("permanent cookie must have Path=/, got attributes: %v", cookie.Attributes)
+		cookie, _ := grpc.MustFindStickyGRPCCookie(t, suite.GRPCClient, suite.TimeoutConfig, gwAddr, req, suite.TimeoutConfig.RequestTimeout, 20)
+		httputils.AssertCookieExpiryInRange(t, cookie, absoluteTimeoutSeconds, absoluteTimeoutToleranceSeconds)
+		if cookie.Path != "/" {
+			t.Errorf("permanent cookie must have Path=/, got %q", cookie.Path)
 		}
 	},
 }

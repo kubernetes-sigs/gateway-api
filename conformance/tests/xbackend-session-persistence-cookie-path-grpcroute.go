@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -63,15 +63,10 @@ var XBackendSessionPersistenceCookiePathGRPCRoute = confsuite.ConformanceTest{
 			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": "xbackend-sp-cookie-path-grpc"}},
 		}
 
-		cookie, _ := grpc.MustFindStickyGRPCCookie(t, suite.TimeoutConfig, gwAddr, req, suite.TimeoutConfig.RequestTimeout, 20)
+		cookie, _ := grpc.MustFindStickyGRPCCookie(t, suite.GRPCClient, suite.TimeoutConfig, gwAddr, req, suite.TimeoutConfig.RequestTimeout, 20)
 
-		pathVal, ok := cookie.Attributes["path"]
-		if !ok {
-			t.Errorf("session cookie must have a Path attribute, got attributes: %v", cookie.Attributes)
-			return
-		}
-		if pathVal != expectedGRPCCookiePath {
-			t.Errorf("expected cookie Path=%q, got %q", expectedGRPCCookiePath, pathVal)
+		if cookie.Path != expectedGRPCCookiePath {
+			t.Errorf("expected cookie Path=%q, got %q", expectedGRPCCookiePath, cookie.Path)
 		}
 	},
 }

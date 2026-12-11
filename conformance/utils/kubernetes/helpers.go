@@ -1173,9 +1173,8 @@ func GRPCRouteMustHaveCondition(t *testing.T, cli client.Client, timeoutConfig c
 	require.NoErrorf(t, waitErr, "error waiting for GRPCRoute status to have a Condition matching expectations")
 }
 
-// GRPCRouteMustHaveResolvedRefsConditionsTrue checks that the supplied GRPCRoute
-// has the ResolvedRefs condition set to True, confirming that every backendRef
-// (including XBackend references) was successfully resolved by the gateway.
+// GRPCRouteMustHaveResolvedRefsConditionsTrue checks that the GRPCRoute
+// has ResolvedRefs=True set by the gateway controller.
 func GRPCRouteMustHaveResolvedRefsConditionsTrue(t *testing.T, cli client.Client, timeoutConfig config.TimeoutConfig, routeNN types.NamespacedName, gwNN types.NamespacedName) {
 	GRPCRouteMustHaveCondition(t, cli, timeoutConfig, routeNN, gwNN, metav1.Condition{
 		Type:   string(gatewayv1.RouteConditionResolvedRefs),

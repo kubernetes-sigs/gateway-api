@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -70,7 +70,7 @@ var XBackendSessionPersistenceCookieNameHTTPRoute = confsuite.ConformanceTest{
 		if cookie.Name != configuredCookieName {
 			t.Errorf("expected cookie name %q, got %q", configuredCookieName, cookie.Name)
 		}
-		cookie.AssertSessionAttributes(t)
+		httputils.AssertSessionAttributes(t, cookie)
 
 		stickyReq := req
 		stickyReq.Headers = map[string][]string{"Cookie": {cookie.Name + "=" + cookie.Value}}

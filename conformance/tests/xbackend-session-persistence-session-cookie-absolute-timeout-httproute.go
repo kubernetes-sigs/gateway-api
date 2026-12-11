@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -81,7 +81,7 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.
 		if firstCookie == nil {
 			t.Fatal("none of the response cookies produced endpoint pinning")
 		}
-		firstCookie.AssertSessionAttributes(t)
+		httputils.AssertSessionAttributes(t, firstCookie)
 
 		tlog.Logf(t, "waiting %v for absoluteTimeout (%v) to elapse", waitAfterTimeout, sessionAbsoluteTimeout)
 		time.Sleep(waitAfterTimeout)
@@ -107,7 +107,7 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.
 		if newCookie.Value == firstCookie.Value {
 			t.Errorf("expected a new session cookie after absoluteTimeout, but got the same value %q", firstCookie.Value)
 		}
-		newCookie.AssertSessionAttributes(t)
+		httputils.AssertSessionAttributes(t, newCookie)
 
 		// Replay the expired cookie to confirm the session is no longer pinned.
 		// At least one of 20 requests must reach a different pod; if all go to

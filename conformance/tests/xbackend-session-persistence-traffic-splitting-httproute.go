@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -78,8 +78,8 @@ var XBackendSessionPersistenceTrafficSplittingHTTPRoute = confsuite.ConformanceT
 		// distinct names (session-split-v1 / session-split-v2), so the client can
 		// carry both simultaneously without a naming collision.
 		var (
-			cookieV1 *httputils.CookieInfo
-			cookieV2 *httputils.CookieInfo
+			cookieV1 *http.Cookie
+			cookieV2 *http.Cookie
 			podV1    string
 			podV2    string
 		)
@@ -121,8 +121,8 @@ var XBackendSessionPersistenceTrafficSplittingHTTPRoute = confsuite.ConformanceT
 		if cookieV2 == nil {
 			t.Fatal("timed out before establishing a session with infra-backend-v2")
 		}
-		cookieV1.AssertSessionAttributes(t)
-		cookieV2.AssertSessionAttributes(t)
+		httputils.AssertSessionAttributes(t, cookieV1)
+		httputils.AssertSessionAttributes(t, cookieV2)
 
 		// Phase 2+3: send 500 requests carrying both session cookies simultaneously.
 		// AssertStickyWeightedDistribution verifies that traffic is still

@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -27,6 +27,7 @@ import (
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
+	httputils "sigs.k8s.io/gateway-api/conformance/utils/http"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
 	confsuite "sigs.k8s.io/gateway-api/conformance/utils/suite"
 	"sigs.k8s.io/gateway-api/conformance/utils/tlog"
@@ -67,12 +68,12 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutGRPCRoute = confsuite.
 			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": testID}},
 		}
 
-		firstCookies, firstPod := grpc.AwaitGRPCResponseCookies(t, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout)
-		firstCookie := grpc.FindStickyGRPCCookie(t, gwAddr, baseReq, firstCookies, firstPod, suite.TimeoutConfig.RequestTimeout, 20)
+		firstCookies, firstPod := grpc.AwaitGRPCResponseCookies(t, suite.GRPCClient, suite.TimeoutConfig, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout)
+		firstCookie := grpc.FindStickyGRPCCookie(t, suite.GRPCClient, gwAddr, baseReq, firstCookies, firstPod, suite.TimeoutConfig.RequestTimeout, 20)
 		if firstCookie == nil {
 			t.Fatal("none of the response cookies produced endpoint pinning")
 		}
-		firstCookie.AssertSessionAttributes(t)
+		httputils.AssertSessionAttributes(t, firstCookie)
 
 		tlog.Logf(t, "waiting %v for absoluteTimeout (%v) to elapse", waitAfterTimeout, sessionAbsoluteTimeout)
 		time.Sleep(waitAfterTimeout)
@@ -87,7 +88,7 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutGRPCRoute = confsuite.
 			},
 		}
 
-		newCookie, _ := grpc.AwaitGRPCResponseCookie(t, suite.TimeoutConfig, gwAddr, expiredCookieReq, suite.TimeoutConfig.RequestTimeout, firstCookie.Name)
+		newCookie, _ := grpc.AwaitGRPCResponseCookie(t, suite.GRPCClient, suite.TimeoutConfig, gwAddr, expiredCookieReq, suite.TimeoutConfig.RequestTimeout, firstCookie.Name)
 		if newCookie == nil {
 			t.Fatalf("no cookie named %q found after absoluteTimeout; gateway may not have issued a new session", firstCookie.Name)
 		}
@@ -95,16 +96,16 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutGRPCRoute = confsuite.
 		if newCookie.Value == firstCookie.Value {
 			t.Errorf("expected a new session cookie after absoluteTimeout, but got the same value %q", firstCookie.Value)
 		}
-		newCookie.AssertSessionAttributes(t)
+		httputils.AssertSessionAttributes(t, newCookie)
 
 		// Replay the expired cookie to confirm the session is no longer pinned.
 		// At least one of 20 requests must reach a different pod; if all go to
 		// firstPod the gateway is still honouring the expired session.
 		var sawDifferentPod bool
 		for i := 0; i < 20; i++ {
-			c := &grpc.DefaultClient{}
-			resp, err := c.SendRPC(t, gwAddr, expiredCookieReq, suite.TimeoutConfig.RequestTimeout)
-			c.Close()
+			cl, closeCl := grpc.NewPerRequestClient(suite.GRPCClient)
+			resp, err := cl.SendRPC(t, gwAddr, expiredCookieReq, suite.TimeoutConfig.RequestTimeout)
+			closeCl()
 			if err != nil {
 				t.Errorf("replay request %d failed: %v", i+1, err)
 				continue

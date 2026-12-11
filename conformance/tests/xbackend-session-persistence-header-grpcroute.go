@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -21,6 +21,8 @@ import (
 	"time"
 
 	"k8s.io/apimachinery/pkg/types"
+
+	"google.golang.org/grpc/codes"
 
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
@@ -66,11 +68,15 @@ var XBackendSessionPersistenceHeaderGRPCRoute = confsuite.ConformanceTest{
 		var sessionID string
 		var firstPod string
 		httputils.AwaitConvergence(t, suite.TimeoutConfig, func(elapsed time.Duration) bool {
-			client := &grpc.DefaultClient{}
-			defer client.Close()
-			resp, err := client.SendRPC(t, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout)
+			cl, closeCl := grpc.NewPerRequestClient(suite.GRPCClient)
+			resp, err := cl.SendRPC(t, gwAddr, baseReq, suite.TimeoutConfig.RequestTimeout)
+			closeCl()
 			if err != nil {
 				tlog.Logf(t, "RPC failed: %v (after %v)", err, elapsed)
+				return false
+			}
+			if resp.Code != codes.OK {
+				tlog.Logf(t, "RPC returned non-OK status %s (after %v)", resp.Code, elapsed)
 				return false
 			}
 			if resp.Headers == nil {
@@ -109,6 +115,6 @@ var XBackendSessionPersistenceHeaderGRPCRoute = confsuite.ConformanceTest{
 				},
 			},
 		}
-		grpc.AssertGRPCStickyRequests(t, gwAddr, stickyReq, firstPod, "session header", 50, suite.TimeoutConfig.RequestTimeout)
+		grpc.AssertGRPCStickyRequests(t, suite.GRPCClient, gwAddr, stickyReq, firstPod, "session header", 50, suite.TimeoutConfig.RequestTimeout)
 	},
 }

@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The Kubernetes Authors.
+Copyright The Kubernetes Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -61,7 +61,7 @@ var XBackendSessionPersistenceCookieHTTPRoute = confsuite.ConformanceTest{
 		}
 
 		cookie, firstPod := httputils.MustFindStickyHTTPCookie(t, suite.TimeoutConfig, suite.RoundTripper, req, 20)
-		cookie.AssertSessionAttributes(t)
+		httputils.AssertSessionAttributes(t, cookie)
 
 		stickyReq := req
 		stickyReq.Headers = map[string][]string{"Cookie": {cookie.Name + "=" + cookie.Value}}
