@@ -7,6 +7,7 @@ implementation:
   - gke-gateway-dev@google.com
   organization: GKE
   project: gke-gateway
+  securityContact: gke-gateway-security@google.com
   url: https://cloud.google.com/kubernetes-engine/docs/concepts/gateway-api
   version: 1.37.2-gke.1344000
 kind: ConformanceReport
