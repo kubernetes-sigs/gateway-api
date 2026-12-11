@@ -3,6 +3,7 @@ kind: ImplementationListDetails
 organization: vanchonlee
 project: krust-gateway
 fullName: Krust Gateway
+securityContact: security@krust.io
 description: |
   [Krust Gateway][krust-gateway] implements Gateway API. The xDS controller is
   written in Go and the data plane is written in Rust, based on the
