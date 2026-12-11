@@ -32,6 +32,7 @@ import (
 
 	v1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
@@ -1136,6 +1137,52 @@ func HTTPRouteMustHaveRouteAcceptedConditionsTrue(t *testing.T, client client.Cl
 	})
 }
 
+// GRPCRouteMustHaveCondition checks that the supplied GRPCRoute has the supplied
+// Condition set by the gateway identified by gwNN, halting after the specified
+// timeout is exceeded.
+func GRPCRouteMustHaveCondition(t *testing.T, cli client.Client, timeoutConfig config.TimeoutConfig, routeNN types.NamespacedName, gwNN types.NamespacedName, condition metav1.Condition) {
+	t.Helper()
+
+	waitErr := wait.PollUntilContextTimeout(context.Background(), timeoutConfig.DefaultPollInterval, timeoutConfig.HTTPRouteMustHaveCondition, true, func(ctx context.Context) (bool, error) {
+		route := &gatewayv1.GRPCRoute{}
+		err := cli.Get(ctx, routeNN, route)
+		if err != nil {
+			return false, fmt.Errorf("error fetching GRPCRoute: %w", err)
+		}
+
+		parents := route.Status.Parents
+		var conditionFound bool
+		for _, parent := range parents {
+			if err := ConditionsHaveLatestObservedGeneration(route, parent.Conditions); err != nil {
+				tlog.Logf(t, "GRPCRoute %s (parentRef=%v) %v",
+					routeNN, parentRefToString(parent.ParentRef), err,
+				)
+				return false, nil
+			}
+
+			if parent.ParentRef.Name == gatewayv1.ObjectName(gwNN.Name) && (parent.ParentRef.Namespace == nil || string(*parent.ParentRef.Namespace) == gwNN.Namespace) {
+				if findConditionInList(t, parent.Conditions, condition.Type, string(condition.Status), condition.Reason) {
+					conditionFound = true
+				}
+			}
+		}
+
+		return conditionFound, nil
+	})
+
+	require.NoErrorf(t, waitErr, "error waiting for GRPCRoute status to have a Condition matching expectations")
+}
+
+// GRPCRouteMustHaveResolvedRefsConditionsTrue checks that the GRPCRoute
+// has ResolvedRefs=True set by the gateway controller.
+func GRPCRouteMustHaveResolvedRefsConditionsTrue(t *testing.T, cli client.Client, timeoutConfig config.TimeoutConfig, routeNN types.NamespacedName, gwNN types.NamespacedName) {
+	GRPCRouteMustHaveCondition(t, cli, timeoutConfig, routeNN, gwNN, metav1.Condition{
+		Type:   string(gatewayv1.RouteConditionResolvedRefs),
+		Status: metav1.ConditionTrue,
+		Reason: string(gatewayv1.RouteReasonResolvedRefs),
+	})
+}
+
 func parentRefToString(p gatewayv1.ParentReference) string {
 	if p.Namespace != nil && *p.Namespace != "" {
 		return fmt.Sprintf("%v/%v", *p.Namespace, p.Name)
@@ -1691,4 +1738,86 @@ func DeleteHTTPRoute(t *testing.T, c client.Client, routeNN types.NamespacedName
 // NOTE: Used in Gateway API Inference Extension conformance.
 func InstallGatewayV1(scheme *runtime.Scheme) error {
 	return gatewayv1.Install(scheme)
+}
+
+// XBackendMustBeAccepted waits until the specified XBackend
+// (gateway.networking.x-k8s.io/v1alpha1) has an Accepted=True condition written
+// by controllerName in at least one entry of status.ancestors whose
+// observedGeneration matches the resource's current metadata.generation.
+// It halts the test if the timeout is exceeded.
+func XBackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN types.NamespacedName) {
+	t.Helper()
+
+	u := &unstructured.Unstructured{}
+	u.SetGroupVersionKind(schema.GroupVersionKind{
+		Group:   "gateway.networking.x-k8s.io",
+		Version: "v1alpha1",
+		Kind:    "XBackend",
+	})
+
+	// jsonInt64 converts the float64 that the JSON decoder places in
+	// map[string]interface{} values back to int64 for generation comparisons.
+	jsonInt64 := func(v interface{}) int64 {
+		switch n := v.(type) {
+		case float64:
+			return int64(n)
+		case int64:
+			return n
+		}
+		return 0
+	}
+
+	waitErr := wait.PollUntilContextTimeout(context.Background(), timeoutConfig.DefaultPollInterval, timeoutConfig.GWCMustBeAccepted, true, func(ctx context.Context) (bool, error) {
+		if err := c.Get(ctx, backendNN, u); err != nil {
+			tlog.Logf(t, "error fetching XBackend %s: %v", backendNN, err)
+			return false, nil
+		}
+
+		// Only trust conditions that have caught up with the current generation
+		// of the resource. This mirrors ConditionsHaveLatestObservedGeneration
+		// for typed resources and prevents acting on stale conditions written
+		// by a previous reconciliation cycle.
+		generation, _, _ := unstructured.NestedInt64(u.Object, "metadata", "generation")
+
+		// BackendStatus.Ancestors has JSON tag "ancestors" (xbackend_types.go).
+		ancestors, found, err := unstructured.NestedSlice(u.Object, "status", "ancestors")
+		if err != nil || !found {
+			tlog.Logf(t, "XBackend %s has no status.ancestors yet", backendNN)
+			return false, nil
+		}
+
+		for _, p := range ancestors {
+			ancestorMap, ok := p.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			cn, _ := ancestorMap["controllerName"].(string)
+			if cn != controllerName {
+				continue
+			}
+			conditions, found, err := unstructured.NestedSlice(ancestorMap, "conditions")
+			if err != nil || !found {
+				continue
+			}
+			for _, cond := range conditions {
+				condMap, ok := cond.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				// Skip conditions from an older generation.
+				if generation > 0 && jsonInt64(condMap["observedGeneration"]) != generation {
+					continue
+				}
+				if condMap["type"] == "Accepted" && condMap["status"] == "True" {
+					tlog.Logf(t, "XBackend %s is Accepted by %s (generation=%d)", backendNN, controllerName, generation)
+					return true, nil
+				}
+			}
+		}
+
+		tlog.Logf(t, "XBackend %s not yet Accepted by %s: %d ancestor(s) in status",
+			backendNN, controllerName, len(ancestors))
+		return false, nil
+	})
+	require.NoErrorf(t, waitErr, "error waiting for XBackend %s to be Accepted by %s", backendNN, controllerName)
 }
