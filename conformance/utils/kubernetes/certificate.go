@@ -34,6 +34,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	certificatesv1 "k8s.io/api/certificates/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	kvalidation "k8s.io/apimachinery/pkg/util/validation"
@@ -183,6 +184,15 @@ func MustCreateCACertConfigMap(t *testing.T, namespace, configMapName string) (*
 		},
 	}
 	return caConfigMap, ca, caPrivKey
+}
+
+// MustCreateClusterTrustBundle builds a ClusterTrustBundle named name holding
+// the given PEM-encoded CA certificate. Callers apply it.
+func MustCreateClusterTrustBundle(name, caPEM string) *certificatesv1.ClusterTrustBundle {
+	return &certificatesv1.ClusterTrustBundle{
+		Name: name,
+		Spec: certificatesv1.ClusterTrustBundleSpec{TrustBundle: caPEM},
+	}
 }
 
 // generateCACert generates a CA certificate valid for a year.
