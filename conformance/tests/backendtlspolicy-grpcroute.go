@@ -68,7 +68,7 @@ var BackendTLSPolicyGRPCRoute = confsuite.ConformanceTest{
 			kubernetes.BackendTLSPolicyMustHaveCondition(t, suite.Client, suite.TimeoutConfig, validPolicyNN, gwNN, acceptedCond)
 			kubernetes.BackendTLSPolicyMustHaveCondition(t, suite.Client, suite.TimeoutConfig, validPolicyNN, gwNN, resolvedRefsCond)
 
-			grpc.MakeRequestAndExpectEventuallyConsistentResponse(t, nil, suite.TimeoutConfig, gwAddr,
+			grpc.MakeRequestAndExpectEventuallyConsistentResponse(t, suite.GRPCClient, suite.TimeoutConfig, gwAddr,
 				grpc.ExpectedResponse{
 					EchoRequest: &pb.EchoRequest{},
 					RequestMetadata: &grpc.RequestMetadata{
@@ -84,7 +84,7 @@ var BackendTLSPolicyGRPCRoute = confsuite.ConformanceTest{
 			kubernetes.BackendTLSPolicyMustHaveCondition(t, suite.Client, suite.TimeoutConfig, invalidPolicyNN, gwNN, acceptedCond)
 			kubernetes.BackendTLSPolicyMustHaveCondition(t, suite.Client, suite.TimeoutConfig, invalidPolicyNN, gwNN, resolvedRefsCond)
 
-			grpc.MakeRequestAndExpectEventuallyConsistentFailure(t, nil, suite.TimeoutConfig, gwAddr,
+			grpc.MakeRequestAndExpectEventuallyConsistentFailure(t, suite.GRPCClient, suite.TimeoutConfig, gwAddr,
 				grpc.ExpectedResponse{
 					EchoTwoRequest: &pb.EchoRequest{},
 					RequestMetadata: &grpc.RequestMetadata{
@@ -101,7 +101,7 @@ var BackendTLSPolicyGRPCRoute = confsuite.ConformanceTest{
 			kubernetes.BackendTLSPolicyMustHaveCondition(t, suite.Client, suite.TimeoutConfig, invalidCertPolicyNN, gwNN, acceptedCond)
 			kubernetes.BackendTLSPolicyMustHaveCondition(t, suite.Client, suite.TimeoutConfig, invalidCertPolicyNN, gwNN, resolvedRefsCond)
 
-			grpc.MakeRequestAndExpectEventuallyConsistentFailure(t, nil, suite.TimeoutConfig, gwAddr,
+			grpc.MakeRequestAndExpectEventuallyConsistentFailure(t, suite.GRPCClient, suite.TimeoutConfig, gwAddr,
 				grpc.ExpectedResponse{
 					EchoRequest: &pb.EchoRequest{},
 					RequestMetadata: &grpc.RequestMetadata{
