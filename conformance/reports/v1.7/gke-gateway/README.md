@@ -49,7 +49,7 @@ go test ./conformance -run TestConformance -v -timeout=3h -args \
     --contact=gke-gateway-dev@google.com \
     --security-contact=gke-gateway-security@google.com \
     --supported-features=Gateway,TLSRoute,ReferenceGrant  \
-    --skip-tests=GatewayPreserveForeignConditions,GatewaySecretMissingReferenceGrant 
+    --skip-tests=GatewayPreserveForeignConditions,GatewaySecretMissingReferenceGrant \
     --report-output="/path/to/report"
 ```
 
