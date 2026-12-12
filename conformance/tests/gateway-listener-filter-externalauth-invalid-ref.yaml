@@ -20,6 +20,7 @@ spec:
           - type: ExternalAuth
             externalAuth:
               protocol: HTTP
+              http: {}
               backendRef:
                 name: nonexistent-auth-backend
                 port: 8080
@@ -35,6 +36,7 @@ spec:
           - type: ExternalAuth
             externalAuth:
               protocol: HTTP
+              http: {}
               backendRef:
                 name: web-backend
                 namespace: gateway-conformance-web-backend

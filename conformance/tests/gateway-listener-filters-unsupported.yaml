@@ -19,6 +19,7 @@ spec:
           - type: ExternalAuth
             externalAuth:
               protocol: HTTP
+              http: {}
               backendRef:
                 name: infra-backend-v1
                 port: 8080
