@@ -17,13 +17,20 @@ This page is under active development and is not in its final form, especially f
 ### HTTPRoute
 
 [[.GatewayHTTP]]
-[[if .HasGRPCTLS]]### GRPCRoute
+[[- if .HasGRPC]]
+
+### GRPCRoute
 
 [[.GatewayGRPC]]
+[[- end]]
+[[- if .HasTLS]]
+
 ### TLSRoute
 
 [[.GatewayTLS]]
-[[end]]## Mesh Profile
+[[- end]]
+
+## Mesh Profile
 
 ### HTTPRoute
 

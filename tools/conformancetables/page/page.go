@@ -48,7 +48,8 @@ type pageData struct {
 	Title       string
 	Weight      int
 	Hidden      bool
-	HasGRPCTLS  bool
+	HasGRPC     bool
+	HasTLS      bool
 	GatewayHTTP string
 	GatewayGRPC string
 	GatewayTLS  string
@@ -108,7 +109,8 @@ func RenderPage(g group, maxMinor int, hidden bool) (string, bool, error) {
 		Title:       semver.MajorMinor(g.Latest),
 		Weight:      (maxMinor + 1 - minorNumber(g.Minor)) * 10,
 		Hidden:      hidden,
-		HasGRPCTLS:  !isV10,
+		HasGRPC:     !isV10,
+		HasTLS:      !isV10,
 		GatewayHTTP: build(httpName),
 		MeshHTTP:    build(meshName),
 	}
