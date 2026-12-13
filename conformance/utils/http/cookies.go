@@ -108,7 +108,11 @@ func AssertCookieExpiryInRange(t *testing.T, c *http.Cookie, expectedSecs, toler
 	lo := expectedSecs - toleranceSecs
 	hi := expectedSecs + toleranceSecs
 
-	if c.MaxAge > 0 {
+	if c.MaxAge != 0 {
+		if c.MaxAge < 0 {
+			t.Errorf("Max-Age must be positive for a permanent cookie, got %d", c.MaxAge)
+			return
+		}
 		maxAge := int64(c.MaxAge)
 		if maxAge < lo || maxAge > hi {
 			t.Errorf("Max-Age must be between %d and %d, got %d", lo, hi, maxAge)
