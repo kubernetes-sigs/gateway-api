@@ -12831,7 +12831,7 @@
 			}
 		},
 		"io.k8s.networking.gateway.v1.HTTPPathModifier": {
-			"description": "HTTPPathModifier defines configuration for path modifiers.",
+			"description": "HTTPPathModifier defines configuration for path modifiers.\n\n<gateway:experimental:validation:XValidation:message=\"replaceRegexMatch must be specified if and only if type is ReplaceRegexMatch\",rule=\"has(self.replaceRegexMatch) == (self.type == 'ReplaceRegexMatch')\">",
 			"type": "object",
 			"required": [
 				"type"
@@ -12845,8 +12845,32 @@
 					"description": "ReplacePrefixMatch specifies the value with which to replace the prefix match of a request during a rewrite or redirect. For example, a request to \"/foo/bar\" with a prefix match of \"/foo\" and a ReplacePrefixMatch of \"/xyz\" would be modified to \"/xyz/bar\".\n\nNote that this matches the behavior of the PathPrefix match type. This matches full path elements. A path element refers to the list of labels in the path split by the `/` separator. When specified, a trailing `/` is ignored. For example, the paths `/abc`, `/abc/`, and `/abc/def` would all match the prefix `/abc`, but the path `/abcd` would not.\n\nReplacePrefixMatch is only compatible with a `PathPrefix` HTTPRouteMatch. Using any other HTTPRouteMatch type on the same HTTPRouteRule will result in the implementation setting the Accepted Condition for the Route to `status: False`.\n\nRequest Path | Prefix Match | Replace Prefix | Modified Path -------------|--------------|----------------|---------- /foo/bar     | /foo         | /xyz           | /xyz/bar /foo/bar     | /foo         | /xyz/          | /xyz/bar /foo/bar     | /foo/        | /xyz           | /xyz/bar /foo/bar     | /foo/        | /xyz/          | /xyz/bar /foo         | /foo         | /xyz           | /xyz /foo/        | /foo         | /xyz           | /xyz/ /foo/bar     | /foo         | <empty string> | /bar /foo/        | /foo         | <empty string> | / /foo         | /foo         | <empty string> | / /foo/        | /foo         | /              | / /foo         | /foo         | /              | /",
 					"type": "string"
 				},
+				"replaceRegexMatch": {
+					"description": "ReplaceRegexMatch rewrites the request path independently of the route's match criteria. It MUST only be used with a URLRewrite filter.\n\nSupport: Extended\n\n<gateway:experimental>",
+					"$ref": "io.k8s.networking.gateway.v1.HTTPPathRegexRewrite"
+				},
 				"type": {
-					"description": "Type defines the type of path modifier. Additional types may be added in a future release of the API.\n\nNote that values may be added to this enum, implementations must ensure that unknown values will not cause a crash.\n\nUnknown values here must result in the implementation setting the Accepted Condition for the Route to `status: False`, with a Reason of `UnsupportedValue`.",
+					"description": "Type defines the type of path modifier. Additional types may be added in a future release of the API.\n\nNote that values may be added to this enum, implementations must ensure that unknown values will not cause a crash.\n\nUnknown values here must result in the implementation setting the Accepted Condition for the Route to `status: False`, with a Reason of `UnsupportedValue`.\n\n<gateway:experimental:validation:Enum=ReplaceFullPath;ReplacePrefixMatch;ReplaceRegexMatch>",
+					"type": "string",
+					"default": ""
+				}
+			}
+		},
+		"io.k8s.networking.gateway.v1.HTTPPathRegexRewrite": {
+			"description": "HTTPPathRegexRewrite replaces all non-overlapping matches in the original request path, from left to right. Implementations MUST NOT rescan substituted text or modify the query string. If there is no match, the path is unchanged.",
+			"type": "object",
+			"required": [
+				"pattern",
+				"substitution"
+			],
+			"properties": {
+				"pattern": {
+					"description": "Pattern is a Gateway API regular expression as defined by GEP-4359. If the pattern is invalid or unsupported, implementations MUST set the Route's Accepted condition to False with reason UnsupportedValue.",
+					"type": "string",
+					"default": ""
+				},
+				"substitution": {
+					"description": "Substitution replaces each match using GEP-4359 replacement syntax. For example, with pattern /v([0-9]+) and substitution /version/\\1, /v2/items becomes /version/2/items. An empty string removes each match.",
 					"type": "string",
 					"default": ""
 				}
@@ -12900,7 +12924,7 @@
 			}
 		},
 		"io.k8s.networking.gateway.v1.HTTPRequestRedirectFilter": {
-			"description": "HTTPRequestRedirect defines a filter that redirects a request. This filter MUST NOT be used on the same Route rule as a HTTPURLRewrite filter.",
+			"description": "HTTPRequestRedirect defines a filter that redirects a request. This filter MUST NOT be used on the same Route rule as a HTTPURLRewrite filter.\n\n<gateway:experimental:validation:XValidation:message=\"ReplaceRegexMatch is only supported for URLRewrite\",rule=\"!has(self.path) || self.path.type != 'ReplaceRegexMatch'\">",
 			"type": "object",
 			"properties": {
 				"hostname": {

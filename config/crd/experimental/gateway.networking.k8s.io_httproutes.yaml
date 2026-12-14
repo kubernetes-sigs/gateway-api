@@ -1412,6 +1412,32 @@ spec:
                                             Request Path | Prefix Match | Replace Prefix | Modified Path
                                           maxLength: 1024
                                           type: string
+                                        replaceRegexMatch:
+                                          description: |-
+                                            ReplaceRegexMatch rewrites the request path independently of the route's
+                                            match criteria. It MUST only be used with a URLRewrite filter.
+
+                                            Support: Extended
+                                          properties:
+                                            pattern:
+                                              description: |-
+                                                Pattern is a Gateway API regular expression as defined by GEP-4359.
+                                                If the pattern is invalid or unsupported, implementations MUST set the
+                                                Route's Accepted condition to False with reason UnsupportedValue.
+                                              maxLength: 1024
+                                              minLength: 1
+                                              type: string
+                                            substitution:
+                                              description: |-
+                                                Substitution replaces each match using GEP-4359 replacement syntax.
+                                                For example, with pattern /v([0-9]+) and substitution /version/\1,
+                                                /v2/items becomes /version/2/items. An empty string removes each match.
+                                              maxLength: 1024
+                                              type: string
+                                          required:
+                                          - pattern
+                                          - substitution
+                                          type: object
                                         type:
                                           description: |-
                                             Type defines the type of path modifier. Additional types may be
@@ -1426,6 +1452,7 @@ spec:
                                           enum:
                                           - ReplaceFullPath
                                           - ReplacePrefixMatch
+                                          - ReplaceRegexMatch
                                           type: string
                                       required:
                                       - type
@@ -1447,6 +1474,10 @@ spec:
                                           when replacePrefixMatch is set
                                         rule: 'has(self.replacePrefixMatch) ? self.type
                                           == ''ReplacePrefixMatch'' : true'
+                                      - message: replaceRegexMatch must be specified
+                                          if and only if type is ReplaceRegexMatch
+                                        rule: has(self.replaceRegexMatch) == (self.type
+                                          == 'ReplaceRegexMatch')
                                     port:
                                       description: |-
                                         Port is the port to be used in the value of the `Location`
@@ -1516,6 +1547,10 @@ spec:
                                       - 308
                                       type: integer
                                   type: object
+                                  x-kubernetes-validations:
+                                  - message: ReplaceRegexMatch is only supported for
+                                      URLRewrite
+                                    rule: '!has(self.path) || self.path.type != ''ReplaceRegexMatch'''
                                 responseHeaderModifier:
                                   description: |-
                                     ResponseHeaderModifier defines a schema for a filter that modifies response
@@ -1751,6 +1786,32 @@ spec:
                                             Request Path | Prefix Match | Replace Prefix | Modified Path
                                           maxLength: 1024
                                           type: string
+                                        replaceRegexMatch:
+                                          description: |-
+                                            ReplaceRegexMatch rewrites the request path independently of the route's
+                                            match criteria. It MUST only be used with a URLRewrite filter.
+
+                                            Support: Extended
+                                          properties:
+                                            pattern:
+                                              description: |-
+                                                Pattern is a Gateway API regular expression as defined by GEP-4359.
+                                                If the pattern is invalid or unsupported, implementations MUST set the
+                                                Route's Accepted condition to False with reason UnsupportedValue.
+                                              maxLength: 1024
+                                              minLength: 1
+                                              type: string
+                                            substitution:
+                                              description: |-
+                                                Substitution replaces each match using GEP-4359 replacement syntax.
+                                                For example, with pattern /v([0-9]+) and substitution /version/\1,
+                                                /v2/items becomes /version/2/items. An empty string removes each match.
+                                              maxLength: 1024
+                                              type: string
+                                          required:
+                                          - pattern
+                                          - substitution
+                                          type: object
                                         type:
                                           description: |-
                                             Type defines the type of path modifier. Additional types may be
@@ -1765,6 +1826,7 @@ spec:
                                           enum:
                                           - ReplaceFullPath
                                           - ReplacePrefixMatch
+                                          - ReplaceRegexMatch
                                           type: string
                                       required:
                                       - type
@@ -1786,6 +1848,10 @@ spec:
                                           when replacePrefixMatch is set
                                         rule: 'has(self.replacePrefixMatch) ? self.type
                                           == ''ReplacePrefixMatch'' : true'
+                                      - message: replaceRegexMatch must be specified
+                                          if and only if type is ReplaceRegexMatch
+                                        rule: has(self.replaceRegexMatch) == (self.type
+                                          == 'ReplaceRegexMatch')
                                   type: object
                               required:
                               - type
@@ -2950,6 +3016,32 @@ spec:
                                       Request Path | Prefix Match | Replace Prefix | Modified Path
                                     maxLength: 1024
                                     type: string
+                                  replaceRegexMatch:
+                                    description: |-
+                                      ReplaceRegexMatch rewrites the request path independently of the route's
+                                      match criteria. It MUST only be used with a URLRewrite filter.
+
+                                      Support: Extended
+                                    properties:
+                                      pattern:
+                                        description: |-
+                                          Pattern is a Gateway API regular expression as defined by GEP-4359.
+                                          If the pattern is invalid or unsupported, implementations MUST set the
+                                          Route's Accepted condition to False with reason UnsupportedValue.
+                                        maxLength: 1024
+                                        minLength: 1
+                                        type: string
+                                      substitution:
+                                        description: |-
+                                          Substitution replaces each match using GEP-4359 replacement syntax.
+                                          For example, with pattern /v([0-9]+) and substitution /version/\1,
+                                          /v2/items becomes /version/2/items. An empty string removes each match.
+                                        maxLength: 1024
+                                        type: string
+                                    required:
+                                    - pattern
+                                    - substitution
+                                    type: object
                                   type:
                                     description: |-
                                       Type defines the type of path modifier. Additional types may be
@@ -2964,6 +3056,7 @@ spec:
                                     enum:
                                     - ReplaceFullPath
                                     - ReplacePrefixMatch
+                                    - ReplaceRegexMatch
                                     type: string
                                 required:
                                 - type
@@ -2985,6 +3078,10 @@ spec:
                                     replacePrefixMatch is set
                                   rule: 'has(self.replacePrefixMatch) ? self.type
                                     == ''ReplacePrefixMatch'' : true'
+                                - message: replaceRegexMatch must be specified if
+                                    and only if type is ReplaceRegexMatch
+                                  rule: has(self.replaceRegexMatch) == (self.type
+                                    == 'ReplaceRegexMatch')
                               port:
                                 description: |-
                                   Port is the port to be used in the value of the `Location`
@@ -3054,6 +3151,9 @@ spec:
                                 - 308
                                 type: integer
                             type: object
+                            x-kubernetes-validations:
+                            - message: ReplaceRegexMatch is only supported for URLRewrite
+                              rule: '!has(self.path) || self.path.type != ''ReplaceRegexMatch'''
                           responseHeaderModifier:
                             description: |-
                               ResponseHeaderModifier defines a schema for a filter that modifies response
@@ -3287,6 +3387,32 @@ spec:
                                       Request Path | Prefix Match | Replace Prefix | Modified Path
                                     maxLength: 1024
                                     type: string
+                                  replaceRegexMatch:
+                                    description: |-
+                                      ReplaceRegexMatch rewrites the request path independently of the route's
+                                      match criteria. It MUST only be used with a URLRewrite filter.
+
+                                      Support: Extended
+                                    properties:
+                                      pattern:
+                                        description: |-
+                                          Pattern is a Gateway API regular expression as defined by GEP-4359.
+                                          If the pattern is invalid or unsupported, implementations MUST set the
+                                          Route's Accepted condition to False with reason UnsupportedValue.
+                                        maxLength: 1024
+                                        minLength: 1
+                                        type: string
+                                      substitution:
+                                        description: |-
+                                          Substitution replaces each match using GEP-4359 replacement syntax.
+                                          For example, with pattern /v([0-9]+) and substitution /version/\1,
+                                          /v2/items becomes /version/2/items. An empty string removes each match.
+                                        maxLength: 1024
+                                        type: string
+                                    required:
+                                    - pattern
+                                    - substitution
+                                    type: object
                                   type:
                                     description: |-
                                       Type defines the type of path modifier. Additional types may be
@@ -3301,6 +3427,7 @@ spec:
                                     enum:
                                     - ReplaceFullPath
                                     - ReplacePrefixMatch
+                                    - ReplaceRegexMatch
                                     type: string
                                 required:
                                 - type
@@ -3322,6 +3449,10 @@ spec:
                                     replacePrefixMatch is set
                                   rule: 'has(self.replacePrefixMatch) ? self.type
                                     == ''ReplacePrefixMatch'' : true'
+                                - message: replaceRegexMatch must be specified if
+                                    and only if type is ReplaceRegexMatch
+                                  rule: has(self.replaceRegexMatch) == (self.type
+                                    == 'ReplaceRegexMatch')
                             type: object
                         required:
                         - type
@@ -5747,6 +5878,32 @@ spec:
                                             Request Path | Prefix Match | Replace Prefix | Modified Path
                                           maxLength: 1024
                                           type: string
+                                        replaceRegexMatch:
+                                          description: |-
+                                            ReplaceRegexMatch rewrites the request path independently of the route's
+                                            match criteria. It MUST only be used with a URLRewrite filter.
+
+                                            Support: Extended
+                                          properties:
+                                            pattern:
+                                              description: |-
+                                                Pattern is a Gateway API regular expression as defined by GEP-4359.
+                                                If the pattern is invalid or unsupported, implementations MUST set the
+                                                Route's Accepted condition to False with reason UnsupportedValue.
+                                              maxLength: 1024
+                                              minLength: 1
+                                              type: string
+                                            substitution:
+                                              description: |-
+                                                Substitution replaces each match using GEP-4359 replacement syntax.
+                                                For example, with pattern /v([0-9]+) and substitution /version/\1,
+                                                /v2/items becomes /version/2/items. An empty string removes each match.
+                                              maxLength: 1024
+                                              type: string
+                                          required:
+                                          - pattern
+                                          - substitution
+                                          type: object
                                         type:
                                           description: |-
                                             Type defines the type of path modifier. Additional types may be
@@ -5761,6 +5918,7 @@ spec:
                                           enum:
                                           - ReplaceFullPath
                                           - ReplacePrefixMatch
+                                          - ReplaceRegexMatch
                                           type: string
                                       required:
                                       - type
@@ -5782,6 +5940,10 @@ spec:
                                           when replacePrefixMatch is set
                                         rule: 'has(self.replacePrefixMatch) ? self.type
                                           == ''ReplacePrefixMatch'' : true'
+                                      - message: replaceRegexMatch must be specified
+                                          if and only if type is ReplaceRegexMatch
+                                        rule: has(self.replaceRegexMatch) == (self.type
+                                          == 'ReplaceRegexMatch')
                                     port:
                                       description: |-
                                         Port is the port to be used in the value of the `Location`
@@ -5851,6 +6013,10 @@ spec:
                                       - 308
                                       type: integer
                                   type: object
+                                  x-kubernetes-validations:
+                                  - message: ReplaceRegexMatch is only supported for
+                                      URLRewrite
+                                    rule: '!has(self.path) || self.path.type != ''ReplaceRegexMatch'''
                                 responseHeaderModifier:
                                   description: |-
                                     ResponseHeaderModifier defines a schema for a filter that modifies response
@@ -6086,6 +6252,32 @@ spec:
                                             Request Path | Prefix Match | Replace Prefix | Modified Path
                                           maxLength: 1024
                                           type: string
+                                        replaceRegexMatch:
+                                          description: |-
+                                            ReplaceRegexMatch rewrites the request path independently of the route's
+                                            match criteria. It MUST only be used with a URLRewrite filter.
+
+                                            Support: Extended
+                                          properties:
+                                            pattern:
+                                              description: |-
+                                                Pattern is a Gateway API regular expression as defined by GEP-4359.
+                                                If the pattern is invalid or unsupported, implementations MUST set the
+                                                Route's Accepted condition to False with reason UnsupportedValue.
+                                              maxLength: 1024
+                                              minLength: 1
+                                              type: string
+                                            substitution:
+                                              description: |-
+                                                Substitution replaces each match using GEP-4359 replacement syntax.
+                                                For example, with pattern /v([0-9]+) and substitution /version/\1,
+                                                /v2/items becomes /version/2/items. An empty string removes each match.
+                                              maxLength: 1024
+                                              type: string
+                                          required:
+                                          - pattern
+                                          - substitution
+                                          type: object
                                         type:
                                           description: |-
                                             Type defines the type of path modifier. Additional types may be
@@ -6100,6 +6292,7 @@ spec:
                                           enum:
                                           - ReplaceFullPath
                                           - ReplacePrefixMatch
+                                          - ReplaceRegexMatch
                                           type: string
                                       required:
                                       - type
@@ -6121,6 +6314,10 @@ spec:
                                           when replacePrefixMatch is set
                                         rule: 'has(self.replacePrefixMatch) ? self.type
                                           == ''ReplacePrefixMatch'' : true'
+                                      - message: replaceRegexMatch must be specified
+                                          if and only if type is ReplaceRegexMatch
+                                        rule: has(self.replaceRegexMatch) == (self.type
+                                          == 'ReplaceRegexMatch')
                                   type: object
                               required:
                               - type
@@ -7285,6 +7482,32 @@ spec:
                                       Request Path | Prefix Match | Replace Prefix | Modified Path
                                     maxLength: 1024
                                     type: string
+                                  replaceRegexMatch:
+                                    description: |-
+                                      ReplaceRegexMatch rewrites the request path independently of the route's
+                                      match criteria. It MUST only be used with a URLRewrite filter.
+
+                                      Support: Extended
+                                    properties:
+                                      pattern:
+                                        description: |-
+                                          Pattern is a Gateway API regular expression as defined by GEP-4359.
+                                          If the pattern is invalid or unsupported, implementations MUST set the
+                                          Route's Accepted condition to False with reason UnsupportedValue.
+                                        maxLength: 1024
+                                        minLength: 1
+                                        type: string
+                                      substitution:
+                                        description: |-
+                                          Substitution replaces each match using GEP-4359 replacement syntax.
+                                          For example, with pattern /v([0-9]+) and substitution /version/\1,
+                                          /v2/items becomes /version/2/items. An empty string removes each match.
+                                        maxLength: 1024
+                                        type: string
+                                    required:
+                                    - pattern
+                                    - substitution
+                                    type: object
                                   type:
                                     description: |-
                                       Type defines the type of path modifier. Additional types may be
@@ -7299,6 +7522,7 @@ spec:
                                     enum:
                                     - ReplaceFullPath
                                     - ReplacePrefixMatch
+                                    - ReplaceRegexMatch
                                     type: string
                                 required:
                                 - type
@@ -7320,6 +7544,10 @@ spec:
                                     replacePrefixMatch is set
                                   rule: 'has(self.replacePrefixMatch) ? self.type
                                     == ''ReplacePrefixMatch'' : true'
+                                - message: replaceRegexMatch must be specified if
+                                    and only if type is ReplaceRegexMatch
+                                  rule: has(self.replaceRegexMatch) == (self.type
+                                    == 'ReplaceRegexMatch')
                               port:
                                 description: |-
                                   Port is the port to be used in the value of the `Location`
@@ -7389,6 +7617,9 @@ spec:
                                 - 308
                                 type: integer
                             type: object
+                            x-kubernetes-validations:
+                            - message: ReplaceRegexMatch is only supported for URLRewrite
+                              rule: '!has(self.path) || self.path.type != ''ReplaceRegexMatch'''
                           responseHeaderModifier:
                             description: |-
                               ResponseHeaderModifier defines a schema for a filter that modifies response
@@ -7622,6 +7853,32 @@ spec:
                                       Request Path | Prefix Match | Replace Prefix | Modified Path
                                     maxLength: 1024
                                     type: string
+                                  replaceRegexMatch:
+                                    description: |-
+                                      ReplaceRegexMatch rewrites the request path independently of the route's
+                                      match criteria. It MUST only be used with a URLRewrite filter.
+
+                                      Support: Extended
+                                    properties:
+                                      pattern:
+                                        description: |-
+                                          Pattern is a Gateway API regular expression as defined by GEP-4359.
+                                          If the pattern is invalid or unsupported, implementations MUST set the
+                                          Route's Accepted condition to False with reason UnsupportedValue.
+                                        maxLength: 1024
+                                        minLength: 1
+                                        type: string
+                                      substitution:
+                                        description: |-
+                                          Substitution replaces each match using GEP-4359 replacement syntax.
+                                          For example, with pattern /v([0-9]+) and substitution /version/\1,
+                                          /v2/items becomes /version/2/items. An empty string removes each match.
+                                        maxLength: 1024
+                                        type: string
+                                    required:
+                                    - pattern
+                                    - substitution
+                                    type: object
                                   type:
                                     description: |-
                                       Type defines the type of path modifier. Additional types may be
@@ -7636,6 +7893,7 @@ spec:
                                     enum:
                                     - ReplaceFullPath
                                     - ReplacePrefixMatch
+                                    - ReplaceRegexMatch
                                     type: string
                                 required:
                                 - type
@@ -7657,6 +7915,10 @@ spec:
                                     replacePrefixMatch is set
                                   rule: 'has(self.replacePrefixMatch) ? self.type
                                     == ''ReplacePrefixMatch'' : true'
+                                - message: replaceRegexMatch must be specified if
+                                    and only if type is ReplaceRegexMatch
+                                  rule: has(self.replaceRegexMatch) == (self.type
+                                    == 'ReplaceRegexMatch')
                             type: object
                         required:
                         - type

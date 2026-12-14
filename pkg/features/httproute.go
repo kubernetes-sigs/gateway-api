@@ -74,6 +74,9 @@ const (
 	// This option indicates support for HTTPRoute path rewrite (extended conformance)
 	SupportHTTPRoutePathRewrite FeatureName = "HTTPRoutePathRewrite"
 
+	// This option indicates support for HTTPRoute regex path rewrite (extended conformance)
+	SupportHTTPRouteRegexPathRewrite FeatureName = "HTTPRouteRegexPathRewrite"
+
 	// This option indicates support for HTTPRoute request mirror (extended conformance).
 	SupportHTTPRouteRequestMirror FeatureName = "HTTPRouteRequestMirror"
 
@@ -173,6 +176,11 @@ var (
 		Name:    SupportHTTPRoutePathRewrite,
 		Channel: FeatureChannelStandard,
 	}
+	// HTTPRouteRegexPathRewriteFeature contains metadata for the HTTPRouteRegexPathRewrite feature.
+	HTTPRouteRegexPathRewriteFeature = Feature{
+		Name:    SupportHTTPRouteRegexPathRewrite,
+		Channel: FeatureChannelExperimental,
+	}
 	// HTTPRouteRequestMirrorFeature contains metadata for the HTTPRouteRequestMirror feature.
 	HTTPRouteRequestMirrorFeature = Feature{
 		Name:    SupportHTTPRouteRequestMirror,
@@ -269,6 +277,7 @@ var HTTPRouteExtendedFeatures = sets.New(
 	HTTPRoutePathRedirectFeature,
 	HTTPRouteHostRewriteFeature,
 	HTTPRoutePathRewriteFeature,
+	HTTPRouteRegexPathRewriteFeature,
 	HTTPRouteRequestMirrorFeature,
 	HTTPRouteRequestMultipleMirrorsFeature,
 	HTTPRouteRequestPercentageMirrorFeature,
