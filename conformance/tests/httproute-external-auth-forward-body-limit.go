@@ -34,7 +34,7 @@ func init() {
 
 var HTTPRouteExternalAuthForwardBodyLimit = confsuite.ConformanceTest{
 	ShortName:   "HTTPRouteExternalAuthForwardBodyLimit",
-	Description: "An HTTPRoute with external authorization rejects request bodies exceeding forwardBody.maxSize with a 403 or 413 response",
+	Description: "An HTTPRoute with external authorization rejects request bodies exceeding forwardBody.maxSize with a 413 response",
 	Manifests:   []string{"tests/httproute-external-auth-forward-body-limit.yaml"},
 	Parallel:    true,
 	Features: []features.FeatureName{
@@ -75,13 +75,13 @@ var HTTPRouteExternalAuthForwardBodyLimit = confsuite.ConformanceTest{
 				Namespace: ns,
 			},
 			{
-				TestCaseName: "body exceeding maxSize is rejected with a 403 or 413 response",
+				TestCaseName: "body exceeding maxSize is rejected with a 413 response",
 				Request: http.Request{
 					Method: "POST",
 					Path:   "/external-auth-forward-body-limit",
 					Body:   strings.Repeat("a", 1025),
 				},
-				Response: http.Response{StatusCodes: []int{403, 413}},
+				Response: http.Response{StatusCodes: []int{413}},
 			},
 		}
 
