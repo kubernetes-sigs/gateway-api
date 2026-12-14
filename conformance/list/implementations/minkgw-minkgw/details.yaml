@@ -3,6 +3,7 @@ kind: ImplementationListDetails
 organization: minkgw
 project: minkgw
 fullName: minkgw
+securityContact: security@skyc2.com
 description: |
   [minkgw][minkgw-repo] is a minimalist open source Kubernetes Gateway API implementation
   written in Rust, serving traffic on [Rama][rama-repo]. It focuses on standard Gateway API
