@@ -21,6 +21,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -614,4 +615,76 @@ func TestHTTPExternalAuthFilterExperimental(t *testing.T) {
 		})
 	}
 
+}
+
+func TestHTTPRouteMatchExtensionExperimental(t *testing.T) {
+	tests := []struct {
+		name       string
+		matcher    gatewayv1.HTTPRouteMatchExtensionType
+		value      string
+		method     *gatewayv1.HTTPMethod
+		wantErrors []string
+	}{
+		{
+			name:    "domain-prefixed matcher with a method",
+			matcher: "example.com/CEL",
+			value:   `request.path.contains("hi")`,
+			method:  new(gatewayv1.HTTPMethodGet),
+		},
+		{
+			name:    "CamelCase identifier reserved for future use",
+			matcher: "FutureMatcher",
+			value:   "x",
+		},
+		{
+			name:    "maximum lengths",
+			matcher: gatewayv1.HTTPRouteMatchExtensionType("example.com/" + strings.Repeat("a", 241)),
+			value:   strings.Repeat("x", 4096),
+		},
+		{
+			name:       "empty type",
+			value:      "true",
+			wantErrors: []string{"extension.type in body should be at least 1 chars long"},
+		},
+		{
+			name:       "missing matcher after domain",
+			matcher:    "example.com/",
+			value:      "true",
+			wantErrors: []string{"extension.type in body should match"},
+		},
+		{
+			name:       "type too long",
+			matcher:    gatewayv1.HTTPRouteMatchExtensionType("example.com/" + strings.Repeat("a", 242)),
+			value:      "true",
+			wantErrors: []string{"extension.type: Too long: may not be more than 253"},
+		},
+		{
+			name:       "empty value",
+			matcher:    "example.com/CEL",
+			wantErrors: []string{"extension.value in body should be at least 1 chars long"},
+		},
+		{
+			name:       "value too long",
+			matcher:    "example.com/CEL",
+			value:      strings.Repeat("x", 4097),
+			wantErrors: []string{"extension.value: Too long: may not be more than 4096"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			extension := gatewayv1.HTTPRouteMatchExtension{Type: tc.matcher, Value: tc.value}
+			route := &gatewayv1.HTTPRoute{
+				ObjectMeta: metav1.ObjectMeta{GenerateName: "match-extension-", Namespace: metav1.NamespaceDefault},
+				Spec: gatewayv1.HTTPRouteSpec{Rules: []gatewayv1.HTTPRouteRule{{
+					Matches: []gatewayv1.HTTPRouteMatch{{Method: tc.method, Extension: &extension}},
+				}}},
+			}
+			validateHTTPRoute(t, route, tc.wantErrors)
+			if len(tc.wantErrors) == 0 {
+				if got := route.Spec.Rules[0].Matches[0].Extension; got == nil || *got != extension {
+					t.Errorf("expected extension %v, got %v", extension, got)
+				}
+			}
+		})
+	}
 }

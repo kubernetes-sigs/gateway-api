@@ -66,6 +66,23 @@ type HTTPRouteMatchApplyConfiguration struct {
 	// Support: Extended
 	//
 	Method *apisv1.HTTPMethod `json:"method,omitempty"`
+	// Extension is an optional, implementation-specific extension to the
+	// request matching rules. Extension MUST NOT be used for core or extended
+	// Gateway API matching mechanisms. A request MUST satisfy the extension
+	// and all other conditions in this match.
+	//
+	// Implementations MAY define precedence for an extension type at any
+	// point in the HTTPRouteRule match ordering and MUST document any such
+	// precedence. Ordering between matches without extensions is unchanged.
+	//
+	// If the extension type is unsupported or its value is invalid for that
+	// type, the implementation MUST set the Accepted condition to False with
+	// reason UnsupportedValue for the relevant RouteParentStatus.
+	//
+	// Support: Implementation-specific
+	//
+	// <gateway:experimental>
+	Extension *HTTPRouteMatchExtensionApplyConfiguration `json:"extension,omitempty"`
 }
 
 // HTTPRouteMatchApplyConfiguration constructs a declarative configuration of the HTTPRouteMatch type for use with
@@ -113,5 +130,13 @@ func (b *HTTPRouteMatchApplyConfiguration) WithQueryParams(values ...*HTTPQueryP
 // If called multiple times, the Method field is set to the value of the last call.
 func (b *HTTPRouteMatchApplyConfiguration) WithMethod(value apisv1.HTTPMethod) *HTTPRouteMatchApplyConfiguration {
 	b.Method = &value
+	return b
+}
+
+// WithExtension sets the Extension field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the Extension field is set to the value of the last call.
+func (b *HTTPRouteMatchApplyConfiguration) WithExtension(value *HTTPRouteMatchExtensionApplyConfiguration) *HTTPRouteMatchApplyConfiguration {
+	b.Extension = value
 	return b
 }

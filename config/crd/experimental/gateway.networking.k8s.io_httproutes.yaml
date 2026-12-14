@@ -3471,6 +3471,49 @@ spec:
                           \ value: \"/foo\"\n\theaders:\n\t- name: \"version\"\n\t
                           \ value \"v1\"\n\n```"
                         properties:
+                          extension:
+                            description: |-
+                              Extension is an optional, implementation-specific extension to the
+                              request matching rules. Extension MUST NOT be used for core or extended
+                              Gateway API matching mechanisms. A request MUST satisfy the extension
+                              and all other conditions in this match.
+
+                              Implementations MAY define precedence for an extension type at any
+                              point in the HTTPRouteRule match ordering and MUST document any such
+                              precedence. Ordering between matches without extensions is unchanged.
+
+                              If the extension type is unsupported or its value is invalid for that
+                              type, the implementation MUST set the Accepted condition to False with
+                              reason UnsupportedValue for the relevant RouteParentStatus.
+
+                              Support: Implementation-specific
+                            properties:
+                              type:
+                                description: |-
+                                  Type identifies how Value should be interpreted.
+
+                                  Type may take two forms:
+
+                                  * A predefined CamelCase identifier. None are currently defined.
+                                  * An implementation-specific, domain-prefixed identifier, such as
+                                    `example.com/CustomMatcher`.
+
+                                  Support: Implementation-specific
+                                maxLength: 253
+                                minLength: 1
+                                pattern: ^([A-Za-z0-9]+|[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*\/[A-Za-z0-9\/\-._~%!$&'()*+,;=:]+)$
+                                type: string
+                              value:
+                                description: |-
+                                  Value contains the implementation-specific matcher expression.
+                                  The validity and meaning of this value depend on Type.
+                                maxLength: 4096
+                                minLength: 1
+                                type: string
+                            required:
+                            - type
+                            - value
+                            type: object
                           headers:
                             description: |-
                               Headers specifies HTTP request header matchers. Multiple match values are
@@ -7806,6 +7849,49 @@ spec:
                           \ value: \"/foo\"\n\theaders:\n\t- name: \"version\"\n\t
                           \ value \"v1\"\n\n```"
                         properties:
+                          extension:
+                            description: |-
+                              Extension is an optional, implementation-specific extension to the
+                              request matching rules. Extension MUST NOT be used for core or extended
+                              Gateway API matching mechanisms. A request MUST satisfy the extension
+                              and all other conditions in this match.
+
+                              Implementations MAY define precedence for an extension type at any
+                              point in the HTTPRouteRule match ordering and MUST document any such
+                              precedence. Ordering between matches without extensions is unchanged.
+
+                              If the extension type is unsupported or its value is invalid for that
+                              type, the implementation MUST set the Accepted condition to False with
+                              reason UnsupportedValue for the relevant RouteParentStatus.
+
+                              Support: Implementation-specific
+                            properties:
+                              type:
+                                description: |-
+                                  Type identifies how Value should be interpreted.
+
+                                  Type may take two forms:
+
+                                  * A predefined CamelCase identifier. None are currently defined.
+                                  * An implementation-specific, domain-prefixed identifier, such as
+                                    `example.com/CustomMatcher`.
+
+                                  Support: Implementation-specific
+                                maxLength: 253
+                                minLength: 1
+                                pattern: ^([A-Za-z0-9]+|[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*\/[A-Za-z0-9\/\-._~%!$&'()*+,;=:]+)$
+                                type: string
+                              value:
+                                description: |-
+                                  Value contains the implementation-specific matcher expression.
+                                  The validity and meaning of this value depend on Type.
+                                maxLength: 4096
+                                minLength: 1
+                                type: string
+                            required:
+                            - type
+                            - value
+                            type: object
                           headers:
                             description: |-
                               Headers specifies HTTP request header matchers. Multiple match values are

@@ -1036,6 +1036,9 @@ var schemaYAML = typed.YAMLObject(`types:
 - name: io.k8s.sigs.gateway-api.apis.v1.HTTPRouteMatch
   map:
     fields:
+    - name: extension
+      type:
+        namedType: io.k8s.sigs.gateway-api.apis.v1.HTTPRouteMatchExtension
     - name: headers
       type:
         list:
@@ -1058,6 +1061,17 @@ var schemaYAML = typed.YAMLObject(`types:
           elementRelationship: associative
           keys:
           - name
+- name: io.k8s.sigs.gateway-api.apis.v1.HTTPRouteMatchExtension
+  map:
+    fields:
+    - name: type
+      type:
+        scalar: string
+      default: ""
+    - name: value
+      type:
+        scalar: string
+      default: ""
 - name: io.k8s.sigs.gateway-api.apis.v1.HTTPRouteRetry
   map:
     fields:

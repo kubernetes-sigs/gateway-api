@@ -820,7 +820,54 @@ type HTTPRouteMatch struct {
 	//
 	// +optional
 	Method *HTTPMethod `json:"method,omitempty"`
+
+	// Extension is an optional, implementation-specific extension to the
+	// request matching rules. Extension MUST NOT be used for core or extended
+	// Gateway API matching mechanisms. A request MUST satisfy the extension
+	// and all other conditions in this match.
+	//
+	// Implementations MAY define precedence for an extension type at any
+	// point in the HTTPRouteRule match ordering and MUST document any such
+	// precedence. Ordering between matches without extensions is unchanged.
+	//
+	// If the extension type is unsupported or its value is invalid for that
+	// type, the implementation MUST set the Accepted condition to False with
+	// reason UnsupportedValue for the relevant RouteParentStatus.
+	//
+	// Support: Implementation-specific
+	//
+	// +optional
+	// <gateway:experimental>
+	Extension *HTTPRouteMatchExtension `json:"extension,omitempty"`
 }
+
+// HTTPRouteMatchExtension defines an implementation-specific request matcher.
+type HTTPRouteMatchExtension struct {
+	// Type identifies how Value should be interpreted.
+	//
+	// Type may take two forms:
+	//
+	// * A predefined CamelCase identifier. None are currently defined.
+	// * An implementation-specific, domain-prefixed identifier, such as
+	//   `example.com/CustomMatcher`.
+	//
+	// Support: Implementation-specific
+	//
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
+	// +kubebuilder:validation:Pattern=`^([A-Za-z0-9]+|[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*\/[A-Za-z0-9\/\-._~%!$&'()*+,;=:]+)$`
+	Type HTTPRouteMatchExtensionType `json:"type"`
+
+	// Value contains the implementation-specific matcher expression.
+	// The validity and meaning of this value depend on Type.
+	//
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=4096
+	Value string `json:"value"`
+}
+
+// HTTPRouteMatchExtensionType identifies the syntax and semantics of a matcher.
+type HTTPRouteMatchExtensionType string
 
 // HTTPRouteFilter defines processing steps that must be completed during the
 // request or response lifecycle. HTTPRouteFilters are meant as an extension
