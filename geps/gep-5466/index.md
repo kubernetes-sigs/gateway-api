@@ -182,7 +182,7 @@ This step is the converse of step 1. After dot removal, the implementation MUST 
   * `/hello/canyon/../cañon/` -> `/hello/cañon/` (dot removal)
   * `/hello/cañon/` -> `/hello/ca%C3%B1on` (encoding unsafe octets)
 * `/hello/%252E%2E/world` -> `/hello/%252E./world`
-  * `/hello/%252E%2E/world` -> `/hello/%252E./world` (percent decoding, but only one pass)
+  * `/hello/%252E%2E/world` -> `/hello/%2E./world` (percent decoding, but only one pass)
   * `/hello/%2E./world` -> `/hello/%252E./world` (encoding unsafe octets)
 
 ## Path matching
