@@ -122,7 +122,7 @@ func TestAddressesMatchEntries(t *testing.T) {
 			for range tc.entries {
 				accepts = append(accepts, func(gatewayv1.GatewayStatusAddress) bool { return true })
 			}
-			require.Equal(t, tc.want, AddressesMatchEntries(tc.addresses, accepts...))
+			require.Equal(t, tc.want, addressesMatchEntries(tc.addresses, accepts...))
 		})
 	}
 }
@@ -130,13 +130,19 @@ func TestAddressesMatchEntries(t *testing.T) {
 func TestGatewayAddressConditionHelpers(t *testing.T) {
 	scheme := runtime.NewScheme()
 	require.NoError(t, gatewayv1.Install(scheme))
-	timeouts := config.TimeoutConfig{GatewayMustHaveCondition: 5 * time.Second, LatestObservedGenerationSet: 5 * time.Second, DefaultPollInterval: time.Millisecond}
+	timeouts := config.TimeoutConfig{GatewayMustHaveCondition: 5 * time.Second, GatewayMustHaveAddress: 5 * time.Second, LatestObservedGenerationSet: 5 * time.Second, DefaultPollInterval: time.Millisecond}
 
 	gateway := func(name string, conditions ...metav1.Condition) *gatewayv1.Gateway {
 		return &gatewayv1.Gateway{
 			Name: name, Namespace: "default", Generation: 1,
 			Status: gatewayv1.GatewayStatus{Conditions: conditions},
 		}
+	}
+	withAddresses := func(gw *gatewayv1.Gateway, values ...string) *gatewayv1.Gateway {
+		for _, value := range values {
+			gw.Status.Addresses = append(gw.Status.Addresses, gatewayv1.GatewayStatusAddress{Type: ptr.To(gatewayv1.IPAddressType), Value: value})
+		}
+		return gw
 	}
 	condition := func(conditionType gatewayv1.GatewayConditionType, status metav1.ConditionStatus, reason string) metav1.Condition {
 		return metav1.Condition{Type: string(conditionType), Status: status, Reason: reason, ObservedGeneration: 1}
@@ -146,6 +152,7 @@ func TestGatewayAddressConditionHelpers(t *testing.T) {
 		gateway("assigned", condition(gatewayv1.GatewayConditionAddressesAssigned, metav1.ConditionTrue, string(gatewayv1.GatewayReasonAddressesAssigned))),
 		gateway("not-assigned", condition(gatewayv1.GatewayConditionProgrammed, metav1.ConditionFalse, string(gatewayv1.GatewayReasonAddressNotAssigned))),
 		gateway("not-usable", condition(gatewayv1.GatewayConditionProgrammed, metav1.ConditionFalse, string(gatewayv1.GatewayReasonAddressNotUsable))),
+		withAddresses(gateway("addressed"), "10.96.0.1"),
 	).Build()
 
 	t.Run("AddressesAssigned condition is found", func(t *testing.T) {
@@ -157,4 +164,17 @@ func TestGatewayAddressConditionHelpers(t *testing.T) {
 			GatewayMustNotBeProgrammedForAddresses(t, c, timeouts, types.NamespacedName{Namespace: "default", Name: name})
 		})
 	}
+	t.Run("the reason found is returned", func(t *testing.T) {
+		reason := GatewayMustHaveConditionReasonIn(t, c, timeouts, types.NamespacedName{Namespace: "default", Name: "not-usable"},
+			gatewayv1.GatewayConditionProgrammed, metav1.ConditionFalse,
+			string(gatewayv1.GatewayReasonAddressNotAssigned), string(gatewayv1.GatewayReasonAddressNotUsable))
+		require.Equal(t, string(gatewayv1.GatewayReasonAddressNotUsable), reason)
+	})
+
+	t.Run("matching status addresses are returned with the Gateway", func(t *testing.T) {
+		gw := GatewayMustHaveStatusAddresses(t, c, timeouts, types.NamespacedName{Namespace: "default", Name: "addressed"}, "waiting for addresses",
+			func(address gatewayv1.GatewayStatusAddress) bool { return address.Value == "10.96.0.1" })
+		require.Equal(t, "addressed", gw.Name)
+		require.Len(t, gw.Status.Addresses, 1)
+	})
 }
