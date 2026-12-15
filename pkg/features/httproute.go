@@ -120,6 +120,15 @@ const (
 
 	// This option indicates support for URLRewrite filter on HTTPRoute BackendRef (extended conformance).
 	SupportHTTPRouteBackendURLRewrite FeatureName = "HTTPRouteBackendURLRewrite"
+
+	// This option indicates support for HTTPRouteExternalAuth filter as an HTTPRouteFilter (extended conformance).
+	SupportHTTPRouteExternalAuth FeatureName = "HTTPRouteExternalAuth"
+
+	// This option indicates support for HTTPRoute external authorization using HTTP (extended conformance).
+	SupportHTTPRouteExternalAuthHTTP FeatureName = "HTTPRouteExternalAuthHTTP"
+
+	// This option indicates support for forwarding the body of the client request as part of the HTTPExternalAuth filter (extended conformance).
+	SupportHTTPRouteExternalAuthForwardBody FeatureName = "HTTPRouteExternalAuthForwardBody"
 )
 
 var (
@@ -253,6 +262,21 @@ var (
 		Name:    SupportHTTPRouteBackendURLRewrite,
 		Channel: FeatureChannelStandard,
 	}
+	// HTTPRouteExternalAuthFeature contains metadata for the HTTPRouteExternalAuth feature.
+	HTTPRouteExternalAuthFeature = Feature{
+		Name:    SupportHTTPRouteExternalAuth,
+		Channel: FeatureChannelExperimental,
+	}
+	// HTTPRouteExternalAuthHTTPFeature contains metadata for the HTTPRouteExternalAuthHTTP feature.
+	HTTPRouteExternalAuthHTTPFeature = Feature{
+		Name:    SupportHTTPRouteExternalAuthHTTP,
+		Channel: FeatureChannelExperimental,
+	}
+	// HTTPRouteExternalAuthForwardBodyFeature contains metadata for the HTTPRouteExternalAuthForwardBody feature.
+	HTTPRouteExternalAuthForwardBodyFeature = Feature{
+		Name:    SupportHTTPRouteExternalAuthForwardBody,
+		Channel: FeatureChannelExperimental,
+	}
 )
 
 // HTTPRouteExtendedFeatures includes all extended features for HTTPRoute
@@ -285,4 +309,7 @@ var HTTPRouteExtendedFeatures = sets.New(
 	HTTPRouteRetryCodesFeature,
 	HTTPRouteRetryConnectionErrorFeature,
 	HTTPRouteBackendURLRewriteFeature,
+	HTTPRouteExternalAuthFeature,
+	HTTPRouteExternalAuthHTTPFeature,
+	HTTPRouteExternalAuthForwardBodyFeature,
 )

@@ -1712,9 +1712,8 @@ type HTTPExternalAuthFilter struct {
 	// to be.
 	//
 	// It is expected that implementations will buffer the request body up to
-	// `forwardBody.maxSize` bytes. Bodies over that size must be rejected with a
-	// 4xx series error (413 or 403 are common examples), and fail processing
-	// of the filter.
+	// `forwardBody.maxSize` bytes. Bodies over that size must be rejected with
+	// a 413 status code, and fail processing of the filter.
 	//
 	// If unset, or `forwardBody.maxSize` is set to `0`, then the body will not
 	// be forwarded.
@@ -1812,15 +1811,10 @@ type HTTPAuthConfig struct {
 type ForwardBodyConfig struct {
 	// MaxSize specifies how large in bytes the largest body that will be buffered
 	// and sent to the authorization server. If the body size is larger than
-	// `maxSize`, then the body sent to the authorization server must be
-	// truncated to `maxSize` bytes.
+	// `maxSize`, then the request must be rejected with a 413 status code,
+	// and fail processing of the filter.
 	//
-	// Experimental note: This behavior needs to be checked against
-	// various dataplanes; it may need to be changed.
-	// See https://github.com/kubernetes-sigs/gateway-api/pull/4001#discussion_r2291405746
-	// for more.
-	//
-	// If 0, the body will not be sent to the authorization server.
+	// If unset, or set to 0, the body will not be sent to the authorization server.
 	// +optional
 	// +kubebuilder:validation:Minimum=0
 	MaxSize int32 `json:"maxSize,omitempty"`

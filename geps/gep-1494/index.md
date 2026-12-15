@@ -303,24 +303,24 @@ and is not an additional CRD.
 
 ```go
 
-// HTTPRouteExtAuthProtocol specifies what protocol should be used
+// HTTPRouteExternalAuthProtocol specifies what protocol should be used
 // for communicating with an external authorization server.
 //
 // Valid values are supplied as constants below.
-type HTTPRouteExtAuthProtocol string
+type HTTPRouteExternalAuthProtocol string
 
 const (
-	HTTPRouteExtAuthGRPCProtocol HTTPRouteExtAuthProtocol = "GRPC"
-	HTTPRouteExtAuthHTTPProtocol HTTPRouteExtAuthProtocol = "HTTP"
+	HTTPRouteExternalAuthGRPCProtocol HTTPRouteExternalAuthProtocol = "GRPC"
+	HTTPRouteExternalAuthHTTPProtocol HTTPRouteExternalAuthProtocol = "HTTP"
 )
-// HTTPExtAuthFilter defines a filter that modifies requests by sending
+// HTTPExternalAuthFilter defines a filter that modifies requests by sending
 // request details to an external authorization server.
 //
 // Support: Extended
-// Feature Name: HTTPRouteExtAuth
-type HTTPExtAuthFilter struct {
+// Feature Name: HTTPRouteExternalAuth
+type HTTPExternalAuthFilter struct {
 
-	// ExtAuthProtocol describes which protocol to use when communicating with an
+	// ExternalAuthProtocol describes which protocol to use when communicating with an
 	// ext_authz authorization server.
 	//
 	// When this is set to GRPC, each backend must use the Envoy ext_authz protocol
@@ -333,12 +333,12 @@ type HTTPExtAuthFilter struct {
 	// an authorization failure.
 	//
 	// Feature Names:
-	// GRPC Support - HTTPRouteExtAuthGRPC
-	// HTTP Support - HTTPRouteExtAuthHTTP
+	// GRPC Support - HTTPRouteExternalAuthGRPC
+	// HTTP Support - HTTPRouteExternalAuthHTTP
 	//
 	// +unionDiscriminator
 	// +kubebuilder:validation:Enum=HTTP;GRPC
-	ExtAuthProtocol HTTPRouteExtAuthProtocol `json:"protocol"`
+	ExternalAuthProtocol HTTPRouteExternalAuthProtocol `json:"protocol"`
 
 	// BackendRefs is a reference to a backend to send authorization
 	// requests to.
@@ -376,13 +376,12 @@ type HTTPExtAuthFilter struct {
 	//
 	// It is expected that implementations will buffer the request body up to
 	// `forwardBody.maxSize` bytes. Bodies over that size must be rejected with a
-	// 4xx series error (413 or 403 are common examples), and fail processing
-	// of the filter.
+	// 403 or 413 status code, and fail processing of the filter.
 	//
 	// If unset, or `forwardBody.maxSize` is set to `0`, then the body will not
 	// be forwarded.
 	//
-	// Feature Name: HTTPRouteExtAuthForwardBody
+	// Feature Name: HTTPRouteExternalAuthForwardBody
 	//
 	// GEP Review Notes:
 	// Both Envoy and Traefik show support for this feature, but HAProxy and
@@ -470,13 +469,12 @@ type HTTPAuthConfig struct {
 //
 // If empty or unset, do not forward the body.
 type ForwardBodyConfig struct {
-
 	// MaxSize specifies how large in bytes the largest body that will be buffered
-    // and sent to the authorization server. If the body size is larger than
-    // `maxSize`, then the body sent to the authorization server must be
-    // truncated to `maxSize` bytes.
+	// and sent to the authorization server. If the body size is larger than
+	// `maxSize`, then the body must be rejected with a 403 or 413 status code, and
+	// fail processing of the filter.
 	//
-	// If 0, the body will not be sent to the authorization server.
+	// If unset, or set to 0, the body will not be sent to the authorization server.
 	MaxSize int32 `json:"maxSize,omitempty"`
 }
 
@@ -498,19 +496,19 @@ approach.
 
 For this feature as a base:
 
-`HTTPRouteExtAuth`
+`HTTPRouteExternalAuth`
 
 For supporting talking to ext_authz servers using the gRPC ext_authz protocol:
 
-`HTTPRouteExtAuthGRPC`
+`HTTPRouteExternalAuthGRPC`
 
 For supporting talking to ext_authz servers using HTTP:
 
-`HTTPRouteExtAuthHTTP`
+`HTTPRouteExternalAuthHTTP`
 
 For forwarding the body of the client request to the authorization server
 
-`HTTPRouteExtAuthForwardBody`
+`HTTPRouteExternalAuthForwardBody`
 
 
 ### Conformance tests 
