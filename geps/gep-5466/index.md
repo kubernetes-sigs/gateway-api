@@ -141,9 +141,13 @@ The implementation MUST first decode all unreserved characters that have been pe
 
 * `%2E` MUST be decoded to `.`
 * `%61` MUST be decoded to `a`
-* Both `%5b` and `%5B` MUST be decoded to `[`
+* Both `%7e` and `%7E` MUST be decoded to `~`
 * `%2F` MUST NOT be decoded to `/`
-* `%25` MUST NOT be decoded to `%`
+
+Additionally, though [RFC3986 §2.2] does not define `%` as either reserved or unreserved, [RFC3986 §2.4] clarifies its handling:
+
+* `%25` MUST be decoded to `%`
+* Implementations MUST perform only a single decode pass (so e.g. `%252E` becomes `%2E`, not `.`).
 
 Since percent-encoding can express octets from 0x80 to 0xFF, implementations MUST provide eight-bit clean handling for the decoded path. However, **Unicode normalization is out of scope for this GEP**; interested parties should consult [RFC3987].
 
@@ -164,7 +168,8 @@ This step is the converse of step 1. After dot removal, the implementation MUST 
 ### Normalization examples
 
 * `/hello/world` -> unchanged
-* `/hello/../world` -> `/hello/world`
+* `/hello/./world` -> `/hello/world`
+* `/hello/../world` -> `/world`
 * `/../.././world` -> `/world`
 * `/hello/%2E%2E/world` -> `/world`
   * First, `/hello/%2E%2E/world` becomes `/hello/../world` (percent decoding)
@@ -177,10 +182,10 @@ This step is the converse of step 1. After dot removal, the implementation MUST 
   * `/hello/../日本語/%2E%2E/wow` -> `/hello/../日本語/../wow` (percent decoding)
   * `/hello/../日本語/../wow` -> `/日本語/../wow` -> `/wow` (dot removal)
 * `/hello/cañon` -> `/hello/ca%C3%B1on`... but it might be `/hello/can%CC%83on` (encoding unsafe octets while leaving Unicode normalization out of scope)
-* `/hello/ca%6e79on/../ca%C4%B1on/` -> `/hello/ca%C3%B1on`
-  * `/hello/ca%6e79on/%2E%2E/ca%C4%B1on/` -> `/hello/canyon/../cañon/` (percent decoding)
+* `/hello/ca%6e%79on/../ca%C3%B1on/` -> `/hello/ca%C3%B1on/`
+  * `/hello/ca%6e%79on/%2E%2E/ca%C3%B1on/` -> `/hello/canyon/../cañon/` (percent decoding)
   * `/hello/canyon/../cañon/` -> `/hello/cañon/` (dot removal)
-  * `/hello/cañon/` -> `/hello/ca%C3%B1on` (encoding unsafe octets)
+  * `/hello/cañon/` -> `/hello/ca%C3%B1on/` (encoding unsafe octets)
 * `/hello/%252E%2E/world` -> `/hello/%252E./world`
   * `/hello/%252E%2E/world` -> `/hello/%2E./world` (percent decoding, but only one pass)
   * `/hello/%2E./world` -> `/hello/%252E./world` (encoding unsafe octets)
@@ -258,12 +263,12 @@ This example also shows the reason that percent decoding needs to happen _before
 Finally, consider a request to an URL like `http://example.com/madness/%2E%2E/docs%3Fq%3Dwrong/search?q=nonesuch`
 
 * _Only_ the path is to be normalized, so we will operate only on `/madness/%2E%2E/docs%3Fq%3Dwrong/search`
-* After percent decoding this becomes `/madness/../docs?q=wrong/search`
-* After dot removal this becomes `/docs?q=wrong/search`
-* `/docs?q=wrong/search` does match the `/docs` prefix match
+* After percent decoding this becomes `/madness/../docs%3Fq%3Dwrong/search` (`%3F` and `%3D` are encodings of reserved characters)
+* After dot removal this becomes `/docs%3Fq%3Dwrong/search`
+* `/docs%3Fq%3Dwrong/search` does match the `/docs` prefix match
 * Remember: this entire string is the path by definition, so percent encoding per [RFC3986 §2](https://www.rfc-editor.org/info/rfc3986/#section-2) yields `/docs%3Fq%3Dwrong/search`
-* The `urlRewrite` filter will rewrite this as `/public/v1/docs%3Fq%3Dwrong/search`
-* Reassembling the other URL components gives `http://example.com/public/v1/docs%3Fq%3Dwrong/search?q=nonesuch`
+* The `urlRewrite` filter will rewrite this as `/v1/docs%3Fq%3Dwrong/search`
+* Reassembling the other URL components gives `http://example.com/v1/docs%3Fq%3Dwrong/search?q=nonesuch`
 
 While this is admittedly likely to 404 at the backend, it shows how we can correctly unravel the percent-encoded `..` while preserving the correct query string.
 
@@ -273,7 +278,7 @@ There is no distinction between east/west and north/south behavior with respect 
 
 ## Percent-decoding rationale
 
-**Note**: As I quote sections of RFCs, I will often use "MUST" in all capitals where the original RFC uses "should". This is intentional: the first version of [RFC3986] ([RFC2119]) was written before the capitalized [RFC8174] terminology was common, and old RFCs tended to lean on "should" in places that their later counterparts don't. (In fact, [RFC3986] doesn't contain _any_ of the [RFC8174] terms.)
+**Note**: As I quote sections of RFCs, I will often use "MUST" in all capitals where the original RFC uses "should". This is intentional: the first version of [RFC3986] ([RFC1738]) was written before the capitalized terminology standardized in [RFC2119] and [RFC8174] was common, and old RFCs tended to lean on "should" in places that their later counterparts don't. (In fact, [RFC3986] doesn't contain _any_ of the [RFC8174] terms.)
 
 * [RFC3986 §2.1] requires that the hexadecimal digits in a percent encoding be interpreted without respect to case:
 
@@ -299,7 +304,7 @@ There is no distinction between east/west and north/south behavior with respect 
 
 ## Prior Art
 
-* The Uniform Resource Locator was first defined by [RFC1738](https://www.rfc-editor.org/info/rfc1738/) in December 1994\. [RFC1738 §2](https://www.rfc-editor.org/info/rfc1738/#section-3.3) defines basic URL syntax and `%` escapes. HTTP's URL structure is defined in [RFC1738 §3.3](https://www.rfc-editor.org/info/rfc1738/#section-3.3), though the HTTP Path is markedly underspecified:
+* The Uniform Resource Locator was first defined by [RFC1738](https://www.rfc-editor.org/info/rfc1738/) in December 1994\. [RFC1738 §2](https://www.rfc-editor.org/info/rfc1738/#section-2) defines basic URL syntax and `%` escapes. HTTP's URL structure is defined in [RFC1738 §3.3](https://www.rfc-editor.org/info/rfc1738/#section-3.3), though the HTTP Path is markedly underspecified:
 
   > Within the and components, "/", ";", "?" are reserved. The "/" character may be used within HTTP to designate a hierarchical structure.
 
