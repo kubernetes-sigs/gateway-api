@@ -76,28 +76,30 @@ var GatewayAddressRoutability = suite.ConformanceTest{
 				kubernetes.GatewayMustHaveAddressesAssigned(t, s.Client, s.TimeoutConfig, gwNN, metav1.ConditionTrue, string(v1.GatewayReasonAddressesAssigned))
 
 				var gateway v1.Gateway
-				require.Eventually(t, func() bool {
-					if s.Client.Get(t.Context(), gwNN, &gateway) != nil {
-						return false
-					}
-					if tc.explicitAddress {
-						return kubernetes.AddressesMatchEntries(gateway.Status.Addresses, func(address v1.GatewayStatusAddress) bool {
+				if tc.explicitAddress {
+					gateway = kubernetes.GatewayMustHaveStatusAddresses(t, s.Client, s.TimeoutConfig, gwNN, "waiting for Gateway address routability",
+						func(address v1.GatewayStatusAddress) bool {
 							return address.Routability != nil && (tc.exactRoutability == "" || string(*address.Routability) == tc.exactRoutability)
 						})
-					}
-					for _, address := range gateway.Status.Addresses {
-						if address.Routability == nil {
+				} else {
+					require.Eventually(t, func() bool {
+						if s.Client.Get(t.Context(), gwNN, &gateway) != nil {
 							return false
 						}
-					}
-					return len(gateway.Status.Addresses) > 0
-				}, s.TimeoutConfig.GatewayMustHaveAddress, s.TimeoutConfig.DefaultPollInterval, "waiting for Gateway address routability")
+						for _, address := range gateway.Status.Addresses {
+							if address.Routability == nil {
+								return false
+							}
+						}
+						return len(gateway.Status.Addresses) > 0
+					}, s.TimeoutConfig.GatewayMustHaveAddress, s.TimeoutConfig.DefaultPollInterval, "waiting for Gateway address routability")
+				}
 				if tc.exactRoutability != "" {
 					return
 				}
 
 				for _, address := range gateway.Status.Addresses {
-					if !tc.explicitAddress && address.Type != nil && *address.Type != v1.IPAddressType {
+					if address.Type != nil && *address.Type != v1.IPAddressType {
 						continue // Non-IP routability is implementation-specific.
 					}
 					switch *address.Routability {

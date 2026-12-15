@@ -21,7 +21,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/utils/ptr"
@@ -71,27 +70,14 @@ var GatewayAddressRoutabilityClusterStatic = suite.ConformanceTest{
 		}
 
 		partialGateway := types.NamespacedName{Name: "gateway-routability-cluster-static-partial", Namespace: suite.InfrastructureNamespace}
-		var gateway v1.Gateway
-		require.Eventually(t, func() bool {
-			if s.Client.Get(t.Context(), partialGateway, &gateway) != nil {
-				return false
-			}
-			condition := meta.FindStatusCondition(gateway.Status.Conditions, string(v1.GatewayConditionAddressesAssigned))
-			return condition != nil && condition.ObservedGeneration >= gateway.Generation && condition.Status == metav1.ConditionFalse &&
-				(condition.Reason == string(v1.GatewayReasonAddressesPartiallyAssigned) || condition.Reason == string(v1.GatewayReasonAddressesNotAssigned))
-		}, s.TimeoutConfig.GatewayMustHaveCondition, s.TimeoutConfig.DefaultPollInterval, "waiting for AddressesAssigned=False with reason PartiallyAssigned or NotAssigned")
-		assignment := meta.FindStatusCondition(gateway.Status.Conditions, string(v1.GatewayConditionAddressesAssigned))
-		switch assignment.Reason {
+		switch kubernetes.GatewayMustHaveConditionReasonIn(t, s.Client, s.TimeoutConfig, partialGateway, v1.GatewayConditionAddressesAssigned, metav1.ConditionFalse,
+			string(v1.GatewayReasonAddressesPartiallyAssigned), string(v1.GatewayReasonAddressesNotAssigned)) {
 		case string(v1.GatewayReasonAddressesPartiallyAssigned):
-			require.Eventually(t, func() bool {
-				return s.Client.Get(t.Context(), partialGateway, &gateway) == nil &&
-					kubernetes.AddressesMatchEntries(gateway.Status.Addresses, func(address v1.GatewayStatusAddress) bool {
-						return address.Routability != nil
-					})
-			}, s.TimeoutConfig.GatewayMustHaveAddress, s.TimeoutConfig.DefaultPollInterval, "only the satisfiable empty request should be reported, with one address or one per IP family")
+			gateway := kubernetes.GatewayMustHaveStatusAddresses(t, s.Client, s.TimeoutConfig, partialGateway,
+				"only the satisfiable empty request should be reported, with one address or one per IP family",
+				func(address v1.GatewayStatusAddress) bool { return address.Routability != nil })
 			for _, address := range gateway.Status.Addresses {
-				reported, err := netip.ParseAddr(address.Value)
-				require.NoError(t, err, "reported address %q must be an IP address", address.Value)
+				reported := netip.MustParseAddr(address.Value)
 				require.NotContains(t, unusableIPs, reported, "unusable Cluster address %q must not be reported", address.Value)
 				switch *address.Routability {
 				case v1.GatewayAddressRoutabilityDefault:
@@ -102,6 +88,8 @@ var GatewayAddressRoutabilityClusterStatic = suite.ConformanceTest{
 				}
 			}
 		case string(v1.GatewayReasonAddressesNotAssigned):
+			var gateway v1.Gateway
+			require.NoError(t, s.Client.Get(t.Context(), partialGateway, &gateway))
 			require.Empty(t, gateway.Status.Addresses, "a rejected partial assignment must not report addresses")
 			kubernetes.GatewayMustNotBeProgrammedForAddresses(t, s.Client, s.TimeoutConfig, partialGateway)
 		}
@@ -109,9 +97,9 @@ var GatewayAddressRoutabilityClusterStatic = suite.ConformanceTest{
 		unassignedGateway := types.NamespacedName{Name: "gateway-routability-cluster-static-unassigned", Namespace: suite.InfrastructureNamespace}
 		kubernetes.GatewayMustHaveAddressesAssigned(t, s.Client, s.TimeoutConfig, unassignedGateway, metav1.ConditionFalse, string(v1.GatewayReasonAddressesNotAssigned))
 		kubernetes.GatewayMustNotBeProgrammedForAddresses(t, s.Client, s.TimeoutConfig, unassignedGateway)
-		gateway = v1.Gateway{}
-		require.NoError(t, s.Client.Get(t.Context(), unassignedGateway, &gateway))
-		require.Empty(t, gateway.Status.Addresses)
+		var unassigned v1.Gateway
+		require.NoError(t, s.Client.Get(t.Context(), unassignedGateway, &unassigned))
+		require.Empty(t, unassigned.Status.Addresses)
 
 		assignedGateway := types.NamespacedName{Name: "gateway-routability-cluster-static", Namespace: suite.InfrastructureNamespace}
 		kubernetes.GatewayMustHaveAddressesAssigned(t, s.Client, s.TimeoutConfig, assignedGateway, metav1.ConditionTrue, string(v1.GatewayReasonAddressesAssigned))
@@ -121,8 +109,6 @@ var GatewayAddressRoutabilityClusterStatic = suite.ConformanceTest{
 				return address.Value == requested.Value && ptr.Equal(address.Routability, ptr.To(v1.GatewayAddressRoutabilityCluster))
 			})
 		}
-		require.Eventually(t, func() bool {
-			return s.Client.Get(t.Context(), assignedGateway, &gateway) == nil && kubernetes.AddressesMatchEntries(gateway.Status.Addresses, accepts...)
-		}, s.TimeoutConfig.GatewayMustHaveAddress, s.TimeoutConfig.DefaultPollInterval, "status must report every requested usable address with Cluster routability")
+		kubernetes.GatewayMustHaveStatusAddresses(t, s.Client, s.TimeoutConfig, assignedGateway, "status must report every requested usable address with Cluster routability", accepts...)
 	},
 }

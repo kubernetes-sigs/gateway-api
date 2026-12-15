@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/utils/ptr"
 
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
@@ -49,13 +50,10 @@ var GatewayAddressRoutabilityCluster = suite.ConformanceTest{
 		gwNN := types.NamespacedName{Name: "gateway-routability-cluster", Namespace: suite.InfrastructureNamespace}
 		kubernetes.GatewayMustHaveAddressesAssigned(t, s.Client, s.TimeoutConfig, gwNN, metav1.ConditionTrue, string(v1.GatewayReasonAddressesAssigned))
 
-		var gateway v1.Gateway
-		require.Eventually(t, func() bool {
-			return s.Client.Get(t.Context(), gwNN, &gateway) == nil &&
-				kubernetes.AddressesMatchEntries(gateway.Status.Addresses, func(address v1.GatewayStatusAddress) bool {
-					return address.Routability != nil && *address.Routability == v1.GatewayAddressRoutabilityCluster
-				})
-		}, s.TimeoutConfig.GatewayMustHaveAddress, s.TimeoutConfig.DefaultPollInterval, "waiting for Cluster Gateway address routability")
+		gateway := kubernetes.GatewayMustHaveStatusAddresses(t, s.Client, s.TimeoutConfig, gwNN, "waiting for Cluster Gateway address routability",
+			func(address v1.GatewayStatusAddress) bool {
+				return ptr.Equal(address.Routability, ptr.To(v1.GatewayAddressRoutabilityCluster))
+			})
 
 		serviceCIDRs := kubernetes.ServiceCIDRPrefixes(t, s.Clientset, s.ServiceCIDRs)
 		for _, address := range gateway.Status.Addresses {

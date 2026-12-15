@@ -80,30 +80,51 @@ func GatewayMustHaveAddressesAssigned(t *testing.T, c client.Client, timeoutConf
 	})
 }
 
-// GatewayMustNotBeProgrammedForAddresses waits for Programmed=False with reason
-// AddressNotAssigned or AddressNotUsable; either is valid when a static address
-// cannot meet its routability.
-func GatewayMustNotBeProgrammedForAddresses(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, gwNN types.NamespacedName) {
+// GatewayMustHaveConditionReasonIn waits for the Gateway to have a condition of
+// the given type and status, observed at the current generation, with one of
+// reasons. It returns the reason found.
+func GatewayMustHaveConditionReasonIn(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, gwNN types.NamespacedName, conditionType gatewayv1.GatewayConditionType, status metav1.ConditionStatus, reasons ...string) string {
 	t.Helper()
-	reasons := []string{string(gatewayv1.GatewayReasonAddressNotAssigned), string(gatewayv1.GatewayReasonAddressNotUsable)}
+	var reason string
 	require.Eventually(t, func() bool {
 		var gateway gatewayv1.Gateway
 		if c.Get(t.Context(), gwNN, &gateway) != nil {
 			return false
 		}
-		programmed := meta.FindStatusCondition(gateway.Status.Conditions, string(gatewayv1.GatewayConditionProgrammed))
-		return programmed != nil && programmed.ObservedGeneration == gateway.Generation &&
-			programmed.Status == metav1.ConditionFalse && slices.Contains(reasons, programmed.Reason)
+		condition := meta.FindStatusCondition(gateway.Status.Conditions, string(conditionType))
+		if condition == nil || condition.ObservedGeneration != gateway.Generation || condition.Status != status || !slices.Contains(reasons, condition.Reason) {
+			return false
+		}
+		reason = condition.Reason
+		return true
 	}, timeoutConfig.GatewayMustHaveCondition, timeoutConfig.DefaultPollInterval,
-		"Gateway %s must have Programmed=False with reason %s or %s", gwNN, reasons[0], reasons[1])
+		"Gateway %s must have %s=%s with one of the reasons %v", gwNN, conditionType, status, reasons)
+	return reason
 }
 
-// AddressesMatchEntries reports whether addresses can be assigned to entries,
+// GatewayMustNotBeProgrammedForAddresses waits for Programmed=False with reason
+// AddressNotAssigned or AddressNotUsable; either is valid when a static address
+// cannot meet its routability.
+func GatewayMustNotBeProgrammedForAddresses(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, gwNN types.NamespacedName) {
+	t.Helper()
+	GatewayMustHaveConditionReasonIn(t, c, timeoutConfig, gwNN, gatewayv1.GatewayConditionProgrammed, metav1.ConditionFalse,
+		string(gatewayv1.GatewayReasonAddressNotAssigned), string(gatewayv1.GatewayReasonAddressNotUsable))
+}
+
+// GatewayMustHaveStatusAddresses waits for the Gateway's status addresses to
+// match accepts, as addressesMatchEntries defines, and returns the Gateway.
+func GatewayMustHaveStatusAddresses(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, gwNN types.NamespacedName, description string, accepts ...func(gatewayv1.GatewayStatusAddress) bool) gatewayv1.Gateway {
+	t.Helper()
+	var gateway gatewayv1.Gateway
+	require.Eventually(t, func() bool {
+		return c.Get(t.Context(), gwNN, &gateway) == nil && addressesMatchEntries(gateway.Status.Addresses, accepts...)
+	}, timeoutConfig.GatewayMustHaveAddress, timeoutConfig.DefaultPollInterval, description)
+	return gateway
+}
+
+// addressesMatchEntries reports whether addresses can be assigned to entries,
 // accepts[i] matching entry i, with one address per entry or one per IP family.
-func AddressesMatchEntries(addresses []gatewayv1.GatewayStatusAddress, accepts ...func(gatewayv1.GatewayStatusAddress) bool) bool {
-	if len(addresses) < len(accepts) || len(addresses) > 2*len(accepts) {
-		return false
-	}
+func addressesMatchEntries(addresses []gatewayv1.GatewayStatusAddress, accepts ...func(gatewayv1.GatewayStatusAddress) bool) bool {
 	families := make([]int, len(addresses))
 	seen := map[netip.Addr]bool{}
 	for i, address := range addresses {

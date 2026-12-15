@@ -19,9 +19,9 @@ package tests
 import (
 	"testing"
 
-	"github.com/stretchr/testify/require"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/utils/ptr"
 
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
@@ -51,16 +51,12 @@ var GatewayAddressRoutabilityClusterMixed = suite.ConformanceTest{
 		serviceCIDRs := kubernetes.ServiceCIDRPrefixes(t, s.Clientset, s.ServiceCIDRs)
 
 		isCluster := func(address v1.GatewayStatusAddress) bool {
-			return address.Routability != nil && *address.Routability == v1.GatewayAddressRoutabilityCluster &&
+			return ptr.Equal(address.Routability, ptr.To(v1.GatewayAddressRoutabilityCluster)) &&
 				kubernetes.AddressInPrefixes(address.Value, serviceCIDRs)
 		}
 		isEmptyOrCluster := func(address v1.GatewayStatusAddress) bool {
-			return address.Routability != nil && *address.Routability == v1.GatewayAddressRoutabilityDefault || isCluster(address)
+			return ptr.Equal(address.Routability, ptr.To(v1.GatewayAddressRoutabilityDefault)) || isCluster(address)
 		}
-		var gateway v1.Gateway
-		require.Eventually(t, func() bool {
-			return s.Client.Get(t.Context(), gwNN, &gateway) == nil &&
-				kubernetes.AddressesMatchEntries(gateway.Status.Addresses, isEmptyOrCluster, isCluster)
-		}, s.TimeoutConfig.GatewayMustHaveAddress, s.TimeoutConfig.DefaultPollInterval, "waiting for mixed Gateway address routability")
+		kubernetes.GatewayMustHaveStatusAddresses(t, s.Client, s.TimeoutConfig, gwNN, "waiting for mixed Gateway address routability", isEmptyOrCluster, isCluster)
 	},
 }
