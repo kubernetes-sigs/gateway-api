@@ -5,7 +5,7 @@
 |API channel|Profile|Implementation version|Mode|Report|
 |-----------|----------------------|----|------|
 |standard|HTTP|1.37.2-gke.1344000|gke-l7-regional-external-managed|[v1.37.2 gke-l7-regional-external-managed report](./v1.7.0-gke-http-report.yaml)|
-|standard|TLS|1.37.2-gke.1344000|gke-l7-regional-external-managed|[v1.37.2 gke-l7-regional-external-managed report](./v1.7.0-gke-http-report.yaml)|
+|standard|TLS|1.37.2-gke.1344000|gke-l7-regional-external-managed|[v1.37.2 gke-l7-regional-external-managed report](./v1.7.0-gke-tls-report.yaml)|
 
 ## Reproduce
 
