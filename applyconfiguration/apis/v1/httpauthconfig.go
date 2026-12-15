@@ -66,7 +66,7 @@ type HTTPAuthConfigApplyConfiguration struct {
 	// If this list is empty, then no headers are to be copied from the
 	// authorization response.
 	//
-	// In order to prevent request smuggling, configuration should be rejected if
+	// In order to prevent request smuggling, configuration MUST be rejected if
 	// any of the following control headers are listed:
 	// * `Content-Length`
 	// * `Transfer-Encoding`
@@ -82,7 +82,7 @@ type HTTPAuthConfigApplyConfiguration struct {
 	// * `:authority`
 	//
 	// Headers named by the authorization response's `Connection` header
-	// must also be rejected.
+	// MUST also be rejected.
 	//
 	AllowedResponseHeaders []string `json:"allowedResponseHeaders,omitempty"`
 }
