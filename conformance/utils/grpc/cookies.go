@@ -17,6 +17,7 @@ limitations under the License.
 package grpc
 
 import (
+	"maps"
 	nethttp "net/http"
 	"testing"
 	"time"
@@ -130,7 +131,7 @@ func MustFindStickyGRPCCookie(t *testing.T, suiteClient Client, timeoutConfig co
 // Pass suite.GRPCClient so implementations with non-directly-dialable Gateways work.
 func AssertGRPCStickyRequests(t *testing.T, suiteClient Client, gwAddr string, stickyReq ExpectedResponse, firstPod, reason string, count int, requestTimeout time.Duration) {
 	t.Helper()
-	for i := 0; i < count; i++ {
+	for i := range count {
 		cl, closeCl := NewPerRequestClient(suiteClient)
 		resp, err := cl.SendRPC(t, gwAddr, stickyReq, requestTimeout)
 		closeCl()
@@ -163,16 +164,14 @@ func FindStickyGRPCCookie(t *testing.T, suiteClient Client, gwAddr string, baseR
 	for _, c := range candidates {
 		metadata := make(map[string]string)
 		if baseReq.RequestMetadata != nil {
-			for k, v := range baseReq.RequestMetadata.Metadata {
-				metadata[k] = v
-			}
+			maps.Copy(metadata, baseReq.RequestMetadata.Metadata)
 		}
 		metadata["cookie"] = c.Name + "=" + c.Value
 		probeReq := baseReq
 		probeReq.RequestMetadata = &RequestMetadata{Metadata: metadata}
 
 		sticks := true
-		for i := 0; i < nProbes; i++ {
+		for range nProbes {
 			cl, closeCl := NewPerRequestClient(suiteClient)
 			resp, err := cl.SendRPC(t, gwAddr, probeReq, requestTimeout)
 			closeCl()

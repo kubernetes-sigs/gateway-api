@@ -61,7 +61,7 @@ func FindStickyHTTPCookie(t *testing.T, rt roundtripper.RoundTripper, baseReq ro
 		headers["Cookie"] = []string{c.Name + "=" + c.Value}
 		probeReq.Headers = headers
 		sticks := true
-		for i := 0; i < nProbes; i++ {
+		for range nProbes {
 			cReq, cRes, err := rt.CaptureRoundTrip(probeReq)
 			if err != nil || cRes.StatusCode != 200 || cReq.Pod == "" || cReq.Pod != targetPod {
 				sticks = false
@@ -202,7 +202,7 @@ func MustFindStickyHTTPCookie(t *testing.T, timeoutConfig config.TimeoutConfig, 
 // mechanism is under test (e.g. "session cookie", "session header").
 func AssertHTTPStickyRequests(t *testing.T, rt roundtripper.RoundTripper, stickyReq roundtripper.Request, firstPod, reason string, count int) {
 	t.Helper()
-	for i := 0; i < count; i++ {
+	for i := range count {
 		cReq, cRes, err := rt.CaptureRoundTrip(stickyReq)
 		if err != nil {
 			t.Errorf("sticky request %d failed: %v", i+1, err)

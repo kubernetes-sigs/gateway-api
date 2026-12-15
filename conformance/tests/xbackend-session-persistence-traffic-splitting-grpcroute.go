@@ -150,7 +150,7 @@ var XBackendSessionPersistenceTrafficSplittingGRPCRoute = confsuite.ConformanceT
 		// AssertStickyWeightedDistribution verifies that traffic is still
 		// distributed 70/30 (session persistence MUST NOT override traffic
 		// splitting) and that all requests reaching a given backend pin to the
-		// same pod (session persistence within the backend is honoured).
+		// same pod (session persistence within the backend is honored).
 		weight.AssertStickyWeightedDistribution(t,
 			func() (string, error) {
 				cl, closeCl := grpc.NewPerRequestClient(suite.GRPCClient)

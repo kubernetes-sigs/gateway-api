@@ -1757,7 +1757,7 @@ func XBackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.
 
 	// jsonInt64 converts the float64 that the JSON decoder places in
 	// map[string]interface{} values back to int64 for generation comparisons.
-	jsonInt64 := func(v interface{}) int64 {
+	jsonInt64 := func(v any) int64 {
 		switch n := v.(type) {
 		case float64:
 			return int64(n)
@@ -1781,13 +1781,16 @@ func XBackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.
 
 		// BackendStatus.Ancestors has JSON tag "ancestors" (xbackend_types.go).
 		ancestors, found, err := unstructured.NestedSlice(u.Object, "status", "ancestors")
-		if err != nil || !found {
+		if err != nil {
+			return false, err
+		}
+		if !found {
 			tlog.Logf(t, "XBackend %s has no status.ancestors yet", backendNN)
 			return false, nil
 		}
 
 		for _, p := range ancestors {
-			ancestorMap, ok := p.(map[string]interface{})
+			ancestorMap, ok := p.(map[string]any)
 			if !ok {
 				continue
 			}
@@ -1800,7 +1803,7 @@ func XBackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.
 				continue
 			}
 			for _, cond := range conditions {
-				condMap, ok := cond.(map[string]interface{})
+				condMap, ok := cond.(map[string]any)
 				if !ok {
 					continue
 				}
