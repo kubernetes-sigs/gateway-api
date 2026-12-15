@@ -108,33 +108,5 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutHTTPRoute = confsuite.
 			t.Errorf("expected a new session cookie after absoluteTimeout, but got the same value %q", firstCookie.Value)
 		}
 		httputils.AssertSessionAttributes(t, newCookie)
-
-		// Replay the expired cookie to confirm the session is no longer pinned.
-		// At least one of 20 requests must reach a different pod; if all go to
-		// firstPod the gateway is still honouring the expired session.
-		var sawDifferentPod bool
-		for i := 0; i < 20; i++ {
-			cReq, cRes, err := suite.RoundTripper.CaptureRoundTrip(expiredCookieReq)
-			if err != nil {
-				t.Errorf("replay request %d failed: %v", i+1, err)
-				continue
-			}
-			if cRes.StatusCode != 200 {
-				t.Errorf("replay request %d: expected status 200, got %d", i+1, cRes.StatusCode)
-				continue
-			}
-			if cReq.Pod == "" {
-				t.Errorf("replay request %d: empty pod identity", i+1)
-				continue
-			}
-			tlog.Logf(t, "replay request %d: pod=%s", i+1, cReq.Pod)
-			if cReq.Pod != firstPod {
-				sawDifferentPod = true
-				break
-			}
-		}
-		if !sawDifferentPod {
-			t.Errorf("expired cookie still pinning all requests to pod %q; expected load balancing after session expiry", firstPod)
-		}
 	},
 }

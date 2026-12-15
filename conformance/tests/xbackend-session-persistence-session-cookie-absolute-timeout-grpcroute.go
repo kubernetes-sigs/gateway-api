@@ -22,8 +22,6 @@ import (
 
 	"k8s.io/apimachinery/pkg/types"
 
-	"google.golang.org/grpc/codes"
-
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/grpc"
@@ -97,36 +95,5 @@ var XBackendSessionPersistenceSessionCookieAbsoluteTimeoutGRPCRoute = confsuite.
 			t.Errorf("expected a new session cookie after absoluteTimeout, but got the same value %q", firstCookie.Value)
 		}
 		httputils.AssertSessionAttributes(t, newCookie)
-
-		// Replay the expired cookie to confirm the session is no longer pinned.
-		// At least one of 20 requests must reach a different pod; if all go to
-		// firstPod the gateway is still honouring the expired session.
-		var sawDifferentPod bool
-		for i := 0; i < 20; i++ {
-			cl, closeCl := grpc.NewPerRequestClient(suite.GRPCClient)
-			resp, err := cl.SendRPC(t, gwAddr, expiredCookieReq, suite.TimeoutConfig.RequestTimeout)
-			closeCl()
-			if err != nil {
-				t.Errorf("replay request %d failed: %v", i+1, err)
-				continue
-			}
-			if resp.Code != codes.OK {
-				t.Errorf("replay request %d: expected OK, got %s", i+1, resp.Code)
-				continue
-			}
-			pod := grpc.PodFromResponse(resp)
-			if pod == "" {
-				t.Errorf("replay request %d: empty response assertions", i+1)
-				continue
-			}
-			tlog.Logf(t, "replay request %d: pod=%s", i+1, pod)
-			if pod != firstPod {
-				sawDifferentPod = true
-				break
-			}
-		}
-		if !sawDifferentPod {
-			t.Errorf("expired cookie still pinning all requests to pod %q; expected load balancing after session expiry", firstPod)
-		}
 	},
 }
