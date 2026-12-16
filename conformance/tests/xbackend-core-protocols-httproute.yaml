@@ -1,0 +1,244 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: xbackend-proto-default-echo
+  namespace: gateway-conformance-infra
+  labels:
+    app: xbackend-core-proto-echo
+    protocol: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: xbackend-core-proto-echo
+      protocol: default
+  template:
+    metadata:
+      labels:
+        app: xbackend-core-proto-echo
+        protocol: default
+    spec:
+      containers:
+        - name: echo
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          resources:
+            requests:
+              cpu: 10m
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: xbackend-proto-http-echo
+  namespace: gateway-conformance-infra
+  labels:
+    app: xbackend-core-proto-echo
+    protocol: http
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: xbackend-core-proto-echo
+      protocol: http
+  template:
+    metadata:
+      labels:
+        app: xbackend-core-proto-echo
+        protocol: http
+    spec:
+      containers:
+        - name: echo
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          resources:
+            requests:
+              cpu: 10m
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: xbackend-proto-http11-echo
+  namespace: gateway-conformance-infra
+  labels:
+    app: xbackend-core-proto-echo
+    protocol: http11
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: xbackend-core-proto-echo
+      protocol: http11
+  template:
+    metadata:
+      labels:
+        app: xbackend-core-proto-echo
+        protocol: http11
+    spec:
+      containers:
+        - name: echo
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          resources:
+            requests:
+              cpu: 10m
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: xbackend-proto-h2c-echo
+  namespace: gateway-conformance-infra
+  labels:
+    app: xbackend-core-proto-echo
+    protocol: h2c
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: xbackend-core-proto-echo
+      protocol: h2c
+  template:
+    metadata:
+      labels:
+        app: xbackend-core-proto-echo
+        protocol: h2c
+    spec:
+      containers:
+        - name: echo
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          resources:
+            requests:
+              cpu: 10m
+---
+apiVersion: gateway.networking.x-k8s.io/v1alpha1
+kind: XBackend
+metadata:
+  name: xbackend-proto-default
+  namespace: gateway-conformance-infra
+spec:
+  type: EndpointSelector
+  port:
+    number: 3000
+  endpointSelector:
+    matchLabels:
+      app: xbackend-core-proto-echo
+      protocol: default
+---
+apiVersion: gateway.networking.x-k8s.io/v1alpha1
+kind: XBackend
+metadata:
+  name: xbackend-proto-http
+  namespace: gateway-conformance-infra
+spec:
+  type: EndpointSelector
+  protocol: HTTP
+  port:
+    number: 3000
+  endpointSelector:
+    matchLabels:
+      app: xbackend-core-proto-echo
+      protocol: http
+---
+apiVersion: gateway.networking.x-k8s.io/v1alpha1
+kind: XBackend
+metadata:
+  name: xbackend-proto-http11
+  namespace: gateway-conformance-infra
+spec:
+  type: EndpointSelector
+  protocol: HTTP11
+  port:
+    number: 3000
+  endpointSelector:
+    matchLabels:
+      app: xbackend-core-proto-echo
+      protocol: http11
+---
+apiVersion: gateway.networking.x-k8s.io/v1alpha1
+kind: XBackend
+metadata:
+  name: xbackend-proto-h2c
+  namespace: gateway-conformance-infra
+spec:
+  type: EndpointSelector
+  protocol: H2C
+  port:
+    number: 3001
+  endpointSelector:
+    matchLabels:
+      app: xbackend-core-proto-echo
+      protocol: h2c
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: xbackend-core-protocols-httproute
+  namespace: gateway-conformance-infra
+spec:
+  parentRefs:
+    - name: same-namespace
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /xbackend-proto-default
+      backendRefs:
+        - group: gateway.networking.x-k8s.io
+          kind: XBackend
+          name: xbackend-proto-default
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /xbackend-proto-http
+      backendRefs:
+        - group: gateway.networking.x-k8s.io
+          kind: XBackend
+          name: xbackend-proto-http
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /xbackend-proto-http11
+      backendRefs:
+        - group: gateway.networking.x-k8s.io
+          kind: XBackend
+          name: xbackend-proto-http11
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /xbackend-proto-h2c
+      backendRefs:
+        - group: gateway.networking.x-k8s.io
+          kind: XBackend
+          name: xbackend-proto-h2c

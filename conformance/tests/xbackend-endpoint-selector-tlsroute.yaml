@@ -1,0 +1,100 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: xbackend-tls-passthrough-echo
+  namespace: gateway-conformance-infra
+  labels:
+    app: xbackend-tls-passthrough-echo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: xbackend-tls-passthrough-echo
+  template:
+    metadata:
+      labels:
+        app: xbackend-tls-passthrough-echo
+    spec:
+      containers:
+        - name: xbackend-tls-passthrough-echo
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
+          resources:
+            requests:
+              cpu: 10m
+          volumeMounts:
+            - name: secret-volume
+              mountPath: /etc/secret-volume
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: TLS_SERVER_CERT
+              value: /etc/secret-volume/crt
+            - name: TLS_SERVER_PRIV_KEY
+              value: /etc/secret-volume/key
+            - name: TCP_ECHO_SERVER
+              value: "1"
+      volumes:
+        - name: secret-volume
+          secret:
+            # certificate issued with hostname abc.example.com
+            secretName: tls-passthrough-checks-certificate
+            items:
+              - key: tls.crt
+                path: crt
+              - key: tls.key
+                path: key
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: xbackend-tls-passthrough-gateway
+  namespace: gateway-conformance-infra
+spec:
+  gatewayClassName: "{GATEWAY_CLASS_NAME}"
+  listeners:
+    - name: tls-passthrough
+      port: 443
+      protocol: TLS
+      hostname: "*.example.com"
+      allowedRoutes:
+        namespaces:
+          from: Same
+        kinds:
+          - kind: TLSRoute
+      tls:
+        mode: Passthrough
+---
+apiVersion: gateway.networking.x-k8s.io/v1alpha1
+kind: XBackend
+metadata:
+  name: xbackend-tls-passthrough
+  namespace: gateway-conformance-infra
+spec:
+  type: EndpointSelector
+  port:
+    number: 8443
+  endpointSelector:
+    matchLabels:
+      app: xbackend-tls-passthrough-echo
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: TLSRoute
+metadata:
+  name: xbackend-endpoint-selector-tlsroute
+  namespace: gateway-conformance-infra
+spec:
+  parentRefs:
+    - name: xbackend-tls-passthrough-gateway
+  hostnames:
+    - abc.example.com
+  rules:
+    - backendRefs:
+        - group: gateway.networking.x-k8s.io
+          kind: XBackend
+          name: xbackend-tls-passthrough

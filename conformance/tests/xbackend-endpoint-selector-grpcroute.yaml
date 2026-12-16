@@ -1,0 +1,124 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: xbackend-grpc-default-echo
+  namespace: gateway-conformance-infra
+  labels:
+    app: xbackend-grpc-default-echo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: xbackend-grpc-default-echo
+  template:
+    metadata:
+      labels:
+        app: xbackend-grpc-default-echo
+    spec:
+      containers:
+        - name: xbackend-grpc-default-echo
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: GRPC_ECHO_SERVER
+              value: "1"
+          resources:
+            requests:
+              cpu: 10m
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: xbackend-grpc-h2c-echo
+  namespace: gateway-conformance-infra
+  labels:
+    app: xbackend-grpc-h2c-echo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: xbackend-grpc-h2c-echo
+  template:
+    metadata:
+      labels:
+        app: xbackend-grpc-h2c-echo
+    spec:
+      containers:
+        - name: xbackend-grpc-h2c-echo
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: GRPC_ECHO_SERVER
+              value: "1"
+          resources:
+            requests:
+              cpu: 10m
+---
+apiVersion: gateway.networking.x-k8s.io/v1alpha1
+kind: XBackend
+metadata:
+  name: xbackend-grpc-default
+  namespace: gateway-conformance-infra
+spec:
+  type: EndpointSelector
+  port:
+    number: 3000
+  endpointSelector:
+    matchLabels:
+      app: xbackend-grpc-default-echo
+---
+apiVersion: gateway.networking.x-k8s.io/v1alpha1
+kind: XBackend
+metadata:
+  name: xbackend-grpc-h2c
+  namespace: gateway-conformance-infra
+spec:
+  type: EndpointSelector
+  protocol: H2C
+  port:
+    number: 3000
+  endpointSelector:
+    matchLabels:
+      app: xbackend-grpc-h2c-echo
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GRPCRoute
+metadata:
+  name: xbackend-endpoint-selector-grpcroute
+  namespace: gateway-conformance-infra
+spec:
+  parentRefs:
+    - name: same-namespace
+  hostnames:
+    - xbackend-grpc.example.com
+  rules:
+    - matches:
+        - method:
+            service: gateway_api_conformance.echo_basic.grpcecho.GrpcEcho
+            method: Echo
+      backendRefs:
+        - group: gateway.networking.x-k8s.io
+          kind: XBackend
+          name: xbackend-grpc-default
+    - matches:
+        - method:
+            service: gateway_api_conformance.echo_basic.grpcecho.GrpcEcho
+            method: EchoTwo
+      backendRefs:
+        - group: gateway.networking.x-k8s.io
+          kind: XBackend
+          name: xbackend-grpc-h2c
