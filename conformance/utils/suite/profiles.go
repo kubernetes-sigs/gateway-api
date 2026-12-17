@@ -94,7 +94,7 @@ var (
 				features.BackendCoreFeatures,
 			).UnsortedList()...).
 			Insert(
-				features.SupportBackendSessionPersistenceHeader,
+				features.SupportBackendSessionPersistenceCookie,
 				features.SupportBackendSessionPersistenceCookiePath,
 			),
 	}
@@ -164,7 +164,7 @@ var (
 				features.BackendCoreFeatures,
 			).UnsortedList()...).
 			Insert(
-				features.SupportBackendSessionPersistenceHeader,
+				features.SupportBackendSessionPersistenceCookie,
 				features.SupportBackendSessionPersistenceCookiePath,
 				features.SupportBackendProtocolGRPC,
 			),

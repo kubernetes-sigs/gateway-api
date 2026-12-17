@@ -37,7 +37,6 @@ var BackendFeature = Feature{
 // at a Core level of support.
 var BackendCoreFeatures = sets.New(
 	BackendFeature,
-	BackendSessionPersistenceCookieFeature,
 )
 
 // -----------------------------------------------------------------------------
@@ -78,6 +77,9 @@ const (
 
 	// This option indicates support for header-based Backend session persistence.
 	SupportBackendSessionPersistenceHeader FeatureName = "BackendSessionPersistenceHeader"
+
+	// This option indicates support for absolute timeout in Backend session persistence.
+	SupportBackendSessionPersistenceSessionCookieAbsoluteTimeout FeatureName = "BackendSessionPersistenceSessionCookieAbsoluteTimeout"
 
 	// This option indicates support for configuring the cookie path in Backend session persistence.
 	SupportBackendSessionPersistenceCookiePath FeatureName = "BackendSessionPersistenceCookiePath"
@@ -161,6 +163,13 @@ var (
 		Channel: FeatureChannelExperimental,
 	}
 
+	// BackendSessionPersistenceSessionCookieAbsoluteTimeoutFeature contains metadata for the
+	// BackendSessionPersistenceSessionCookieAbsoluteTimeout feature.
+	BackendSessionPersistenceSessionCookieAbsoluteTimeoutFeature = Feature{
+		Name:    SupportBackendSessionPersistenceSessionCookieAbsoluteTimeout,
+		Channel: FeatureChannelExperimental,
+	}
+
 	// BackendSessionPersistenceCookiePathFeature contains metadata for the
 	// BackendSessionPersistenceCookiePath feature.
 	BackendSessionPersistenceCookiePathFeature = Feature{
@@ -181,6 +190,8 @@ var BackendExtendedFeatures = sets.New(
 	BackendProtocolGRPCFeature,
 	BackendProtocolMCPFeature,
 	BackendProtocolWSSFeature,
+	BackendSessionPersistenceCookieFeature,
 	BackendSessionPersistenceHeaderFeature,
+	BackendSessionPersistenceSessionCookieAbsoluteTimeoutFeature,
 	BackendSessionPersistenceCookiePathFeature,
 )
