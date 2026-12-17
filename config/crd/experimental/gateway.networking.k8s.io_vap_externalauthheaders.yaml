@@ -1,0 +1,72 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: external-auth-headers.gateway.networking.k8s.io
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups: ["gateway.networking.k8s.io"]
+      apiVersions: ["*"]
+      operations: ["CREATE", "UPDATE"]
+      resources: ["httproutes", "gateways", "listenersets"]
+      scope: Namespaced
+  variables:
+  - name: controlHeaders
+    expression: >-
+      ['content-length', 'transfer-encoding', 'te', 'connection',
+       'keep-alive', 'upgrade', 'proxy-connection', 'trailer',
+       'http2-settings', 'expect', 'host', ':authority']
+  validations:
+  - expression: >-
+      request.resource.resource != 'httproutes' ||
+      !has(object.spec.rules) ||
+      object.spec.rules.all(rule,
+        !has(rule.filters) ||
+        rule.filters.all(filter,
+          !has(filter.externalAuth) ||
+          !has(filter.externalAuth.http) ||
+          !has(filter.externalAuth.http.allowedResponseHeaders) ||
+          filter.externalAuth.http.allowedResponseHeaders.all(header,
+            !(header.lowerAscii() in variables.controlHeaders))))
+    message: "HTTPRoute rule filters must not list control headers in externalAuth.http.allowedResponseHeaders."
+    reason: Invalid
+  - expression: >-
+      request.resource.resource != 'httproutes' ||
+      !has(object.spec.rules) ||
+      object.spec.rules.all(rule,
+        !has(rule.backendRefs) ||
+        rule.backendRefs.all(backend,
+          !has(backend.filters) ||
+          backend.filters.all(filter,
+            !has(filter.externalAuth) ||
+            !has(filter.externalAuth.http) ||
+            !has(filter.externalAuth.http.allowedResponseHeaders) ||
+            filter.externalAuth.http.allowedResponseHeaders.all(header,
+              !(header.lowerAscii() in variables.controlHeaders)))))
+    message: "HTTPRoute backend filters must not list control headers in externalAuth.http.allowedResponseHeaders."
+    reason: Invalid
+  - expression: >-
+      request.resource.resource == 'httproutes' ||
+      !has(object.spec.listeners) ||
+      object.spec.listeners.all(listener,
+        !has(listener.filters) ||
+        !has(listener.filters.requests) ||
+        listener.filters.requests.all(filter,
+          !has(filter.externalAuth) ||
+          !has(filter.externalAuth.http) ||
+          !has(filter.externalAuth.http.allowedResponseHeaders) ||
+          filter.externalAuth.http.allowedResponseHeaders.all(header,
+            !(header.lowerAscii() in variables.controlHeaders))))
+    message: "Gateway and ListenerSet listener filters must not list control headers in externalAuth.http.allowedResponseHeaders."
+    reason: Invalid
+
+---
+
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: external-auth-headers.gateway.networking.k8s.io
+spec:
+  policyName: external-auth-headers.gateway.networking.k8s.io
+  validationActions: [Deny]
