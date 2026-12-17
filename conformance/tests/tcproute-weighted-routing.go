@@ -55,9 +55,9 @@ var TCPRouteWeightedRouting = confsuite.ConformanceTest{
 
 		t.Run("TCP traffic should be distributed across the weighted backends and skip the zero-weighted backend", func(t *testing.T) {
 			expectedWeights := map[string]float64{
-				"tcp-backend-v1": 0.7,
-				"tcp-backend-v2": 0.3,
-				"tcp-backend-v3": 0.0,
+				"tcp-echo-attach-all": 0.7,
+				"tcp-backend":         0.3,
+				"tcp-echo-three":      0.0,
 			}
 
 			tcp.ExpectAddressBeAvailable(t, suite.TimeoutConfig, gwAddr)
