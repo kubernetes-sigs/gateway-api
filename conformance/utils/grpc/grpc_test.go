@@ -79,6 +79,29 @@ func TestMakeRequestDoesNotCloseCallerSuppliedClient(t *testing.T) {
 	}
 }
 
+// TestMakeRequestExpectingFailureDoesNotCloseCallerSuppliedClient pins the same
+// ownership contract for the failure helper.
+func TestMakeRequestExpectingFailureDoesNotCloseCallerSuppliedClient(t *testing.T) {
+	t.Parallel()
+
+	client := &recordingClient{response: &Response{Code: codes.Unavailable}}
+
+	timeoutConfig := config.TimeoutConfig{
+		RequiredConsecutiveSuccesses: 1,
+		MaxTimeToConsistency:         5 * time.Second,
+	}
+	expected := ExpectedResponse{EchoRequest: &pb.EchoRequest{}}
+
+	MakeRequestAndExpectEventuallyConsistentFailure(t, client, timeoutConfig, "192.0.2.1:50051", expected)
+
+	if client.sendCalls == 0 {
+		t.Fatal("expected the helper to call SendRPC on the supplied client")
+	}
+	if client.closed {
+		t.Fatal("helper must not Close a caller-supplied client it does not own")
+	}
+}
+
 // testEchoServer is a minimal in-process GrpcEcho server whose Echo always
 // succeeds, used to exercise DefaultClient against a real connection.
 type testEchoServer struct {
