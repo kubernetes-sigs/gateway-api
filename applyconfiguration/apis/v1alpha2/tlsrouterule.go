@@ -47,6 +47,10 @@ type TLSRouteRuleApplyConfiguration struct {
 	//
 	// Support: Extended for Kubernetes ServiceImport
 	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
+	//
 	// Support: Implementation-specific for any other resource
 	//
 	// Support for weight: Extended

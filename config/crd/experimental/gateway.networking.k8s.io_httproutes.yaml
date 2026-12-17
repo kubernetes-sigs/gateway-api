@@ -422,6 +422,10 @@ spec:
 
                         Support: Extended for Kubernetes ServiceImport
 
+
+                        Support: Extended for XBackend.
+
+
                         Support: Implementation-specific for any other resource
 
                         Support for weight: Core
@@ -1233,6 +1237,10 @@ spec:
                                         should be used to provide more detail about the problem.
 
                                         Support: Extended for Kubernetes Service
+
+
+                                        Support: Extended for XBackend.
+
 
                                         Support: Implementation-specific for any other resource
 
@@ -2765,6 +2773,10 @@ spec:
                                   should be used to provide more detail about the problem.
 
                                   Support: Extended for Kubernetes Service
+
+
+                                  Support: Extended for XBackend.
+
 
                                   Support: Implementation-specific for any other resource
 
@@ -4745,6 +4757,10 @@ spec:
 
                         Support: Extended for Kubernetes ServiceImport
 
+
+                        Support: Extended for XBackend.
+
+
                         Support: Implementation-specific for any other resource
 
                         Support for weight: Core
@@ -5556,6 +5572,10 @@ spec:
                                         should be used to provide more detail about the problem.
 
                                         Support: Extended for Kubernetes Service
+
+
+                                        Support: Extended for XBackend.
+
 
                                         Support: Implementation-specific for any other resource
 
@@ -7088,6 +7108,10 @@ spec:
                                   should be used to provide more detail about the problem.
 
                                   Support: Extended for Kubernetes Service
+
+
+                                  Support: Extended for XBackend.
+
 
                                   Support: Implementation-specific for any other resource
 

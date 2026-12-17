@@ -302,6 +302,10 @@ type HTTPRouteRule struct {
 	//
 	// Support: Extended for Kubernetes ServiceImport
 	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
+	//
 	// Support: Implementation-specific for any other resource
 	//
 	// Support for weight: Core
@@ -1367,6 +1371,10 @@ type HTTPRequestMirrorFilter struct {
 	//
 	// Support: Extended for Kubernetes Service
 	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
+	//
 	// Support: Implementation-specific for any other resource
 	//
 	// If the backend service requires TLS, use BackendTLSPolicy to tell the
@@ -1875,6 +1883,10 @@ type HTTPBackendRef struct {
 	//   to meet the requirement.
 	//
 	// Support: Core for Kubernetes Service
+	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
 	//
 	// Support: Implementation-specific for any other resource
 	//
