@@ -22,6 +22,7 @@ import (
 	"testing"
 
 	apiext "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-tools/pkg/crd"
 	"sigs.k8s.io/controller-tools/pkg/loader"
 	"sigs.k8s.io/controller-tools/pkg/markers"
@@ -268,4 +269,119 @@ func TestUpdateVAPManifestSkipsDevBundleVersion(t *testing.T) {
 	if manifest != vapFixture {
 		t.Errorf("expected manifest to be unchanged for dev bundle version, got:\n%s", manifest)
 	}
+}
+
+func TestShouldGenerateCRD(t *testing.T) {
+	t.Parallel()
+
+	inferencePool := schema.GroupKind{Group: "inference.networking.k8s.io", Kind: "InferencePool"}
+	aiPolicy := schema.GroupKind{Group: "ai.gateway.networking.k8s.io", Kind: "AccessPolicy"}
+	httpRoute := schema.GroupKind{Group: "gateway.networking.k8s.io", Kind: "HTTPRoute"}
+	xBackend := schema.GroupKind{Group: "gateway.networking.x-k8s.io", Kind: "XBackend"}
+
+	tests := []struct {
+		name      string
+		channel   string
+		groupKind schema.GroupKind
+		want      bool
+	}{
+		{name: "InferencePool in ai", channel: "ai", groupKind: inferencePool, want: true},
+		{name: "InferencePool excluded from standard", channel: "standard", groupKind: inferencePool, want: false},
+		{name: "InferencePool excluded from experimental", channel: "experimental", groupKind: inferencePool, want: false},
+		{name: "ai.gateway.networking.k8s.io resource in ai", channel: "ai", groupKind: aiPolicy, want: true},
+		{name: "ai.gateway.networking.k8s.io resource excluded from standard", channel: "standard", groupKind: aiPolicy, want: false},
+		{name: "ai.gateway.networking.k8s.io resource excluded from experimental", channel: "experimental", groupKind: aiPolicy, want: false},
+		{name: "HTTPRoute in standard", channel: "standard", groupKind: httpRoute, want: true},
+		{name: "HTTPRoute in experimental", channel: "experimental", groupKind: httpRoute, want: true},
+		{name: "HTTPRoute excluded from ai", channel: "ai", groupKind: httpRoute, want: false},
+		{name: "XBackend excluded from standard", channel: "standard", groupKind: xBackend, want: false},
+		{name: "XBackend in experimental", channel: "experimental", groupKind: xBackend, want: true},
+		{name: "XBackend excluded from ai", channel: "ai", groupKind: xBackend, want: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := shouldGenerateCRD(tc.channel, tc.groupKind); got != tc.want {
+				t.Errorf("shouldGenerateCRD(%q, %v) = %t, want %t", tc.channel, tc.groupKind, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSetCRDAnnotations(t *testing.T) {
+	t.Parallel()
+
+	const gieApproval = "https://github.com/kubernetes-sigs/gateway-api-inference-extension/pull/1173"
+
+	t.Run("uses group bundle-version, omits gateway channel annotations, and preserves API approval link on AI CRDs", func(t *testing.T) {
+		t.Parallel()
+		c := &apiext.CustomResourceDefinition{
+			Spec: apiext.CustomResourceDefinitionSpec{
+				Group: "inference.networking.k8s.io",
+			},
+		}
+		c.Annotations = map[string]string{
+			apiext.KubeAPIApprovedAnnotation: gieApproval,
+			consts.BundleVersionAnnotation:   "v0.0.0-stale",
+			consts.ChannelAnnotation:         "ai",
+		}
+		setCRDAnnotations(c, "ai", "v1.8.0")
+		if got := c.Annotations["inference.networking.k8s.io/bundle-version"]; got != "v1.8.0" {
+			t.Errorf("inference.networking.k8s.io/bundle-version = %q, want %q", got, "v1.8.0")
+		}
+		if _, exists := c.Annotations[consts.BundleVersionAnnotation]; exists {
+			t.Errorf("unexpected %s annotation on AI CRD", consts.BundleVersionAnnotation)
+		}
+		if _, exists := c.Annotations[consts.ChannelAnnotation]; exists {
+			t.Errorf("unexpected %s annotation on AI CRD", consts.ChannelAnnotation)
+		}
+		if got := c.Annotations[apiext.KubeAPIApprovedAnnotation]; got != gieApproval {
+			t.Errorf("api-approved = %q, want %q", got, gieApproval)
+		}
+	})
+
+	t.Run("defaults API approval link and sets group bundle-version on new AI groups", func(t *testing.T) {
+		t.Parallel()
+		for _, annotations := range []map[string]string{
+			nil,
+			{apiext.KubeAPIApprovedAnnotation: ""},
+		} {
+			c := &apiext.CustomResourceDefinition{
+				Spec: apiext.CustomResourceDefinitionSpec{
+					Group: "ai.gateway.networking.k8s.io",
+				},
+			}
+			c.Annotations = annotations
+			setCRDAnnotations(c, "ai", "v1.8.0")
+			if got := c.Annotations["ai.gateway.networking.k8s.io/bundle-version"]; got != "v1.8.0" {
+				t.Errorf("ai.gateway.networking.k8s.io/bundle-version = %q, want %q", got, "v1.8.0")
+			}
+			if got := c.Annotations[apiext.KubeAPIApprovedAnnotation]; got != consts.ApprovalLink {
+				t.Errorf("api-approved = %q, want %q", got, consts.ApprovalLink)
+			}
+		}
+	})
+
+	t.Run("sets gateway annotations and overwrites API approval link on core CRDs", func(t *testing.T) {
+		t.Parallel()
+		c := &apiext.CustomResourceDefinition{
+			Spec: apiext.CustomResourceDefinitionSpec{
+				Group: "gateway.networking.k8s.io",
+			},
+		}
+		c.Annotations = map[string]string{
+			apiext.KubeAPIApprovedAnnotation: gieApproval,
+		}
+		setCRDAnnotations(c, "standard", "v1.8.0")
+		if got := c.Annotations[consts.BundleVersionAnnotation]; got != "v1.8.0" {
+			t.Errorf("bundle-version = %q, want %q", got, "v1.8.0")
+		}
+		if got := c.Annotations[consts.ChannelAnnotation]; got != "standard" {
+			t.Errorf("channel = %q, want %q", got, "standard")
+		}
+		if got := c.Annotations[apiext.KubeAPIApprovedAnnotation]; got != consts.ApprovalLink {
+			t.Errorf("api-approved = %q, want %q", got, consts.ApprovalLink)
+		}
+	})
 }
