@@ -95,6 +95,7 @@ var (
 			).UnsortedList()...).
 			Insert(
 				features.SupportBackendSessionPersistenceCookie,
+				features.SupportBackendSessionPersistenceHeader,
 				features.SupportBackendSessionPersistenceCookiePath,
 			),
 	}
@@ -165,6 +166,7 @@ var (
 			).UnsortedList()...).
 			Insert(
 				features.SupportBackendSessionPersistenceCookie,
+				features.SupportBackendSessionPersistenceHeader,
 				features.SupportBackendSessionPersistenceCookiePath,
 				features.SupportBackendProtocolGRPC,
 			),

@@ -30,16 +30,16 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, XBackendSessionPersistenceCookieNameHTTPRoute)
+	ConformanceTests = append(ConformanceTests, BackendSessionPersistenceCookieNameHTTPRoute)
 }
 
 // configuredCookieName matches the cookie.name set in the HTTP manifest.
 const configuredCookieName = "my-session"
 
-var XBackendSessionPersistenceCookieNameHTTPRoute = confsuite.ConformanceTest{
-	ShortName:   "XBackendSessionPersistenceCookieNameHTTPRoute",
-	Description: "An HTTPRoute referencing an XBackend with cookie.name configured uses that exact name in the Set-Cookie header and routes all subsequent requests carrying that cookie to the same backend pod",
-	Manifests:   []string{"tests/xbackend-session-persistence-cookie-name-httproute.yaml"},
+var BackendSessionPersistenceCookieNameHTTPRoute = confsuite.ConformanceTest{
+	ShortName:   "BackendSessionPersistenceCookieNameHTTPRoute",
+	Description: "An HTTPRoute referencing a Backend with cookie.name configured uses that exact name in the Set-Cookie header and routes all subsequent requests carrying that cookie to the same backend pod",
+	Manifests:   []string{"tests/backend-session-persistence-cookie-name-httproute.yaml"},
 	Provisional: true,
 	Features: []features.FeatureName{
 		features.SupportGateway,
@@ -48,13 +48,13 @@ var XBackendSessionPersistenceCookieNameHTTPRoute = confsuite.ConformanceTest{
 		features.SupportBackendSessionPersistenceCookie,
 	},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
-		const resourceName = "xbackend-session-persistence-cookie-name"
+		const resourceName = "backend-session-persistence-cookie-name"
 		ns := confsuite.InfrastructureNamespace
 		routeNN := types.NamespacedName{Name: resourceName, Namespace: ns}
 		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndHTTPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, types.NamespacedName{Name: resourceName, Namespace: ns})
+		kubernetes.BackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, types.NamespacedName{Name: resourceName, Namespace: ns})
 
 		req := roundtripper.Request{
 			T:       t,

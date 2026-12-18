@@ -33,17 +33,17 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, XBackendSessionPersistenceHeaderHTTPRoute)
+	ConformanceTests = append(ConformanceTests, BackendSessionPersistenceHeaderHTTPRoute)
 }
 
 // sessionHeaderName matches the header.name configured in the manifest.
-// Also referenced by xbackend-session-persistence-header-grpcroute.go.
+// Also referenced by backend-session-persistence-header-grpcroute.go.
 const sessionHeaderName = "x-session-id"
 
-var XBackendSessionPersistenceHeaderHTTPRoute = confsuite.ConformanceTest{
-	ShortName:   "XBackendSessionPersistenceHeaderHTTPRoute",
-	Description: "An HTTPRoute referencing an XBackend with header-based session persistence injects a session identity header and routes all subsequent requests carrying that header to the same backend pod",
-	Manifests:   []string{"tests/xbackend-session-persistence-header-httproute.yaml"},
+var BackendSessionPersistenceHeaderHTTPRoute = confsuite.ConformanceTest{
+	ShortName:   "BackendSessionPersistenceHeaderHTTPRoute",
+	Description: "An HTTPRoute referencing a Backend with header-based session persistence injects a session identity header and routes all subsequent requests carrying that header to the same backend pod",
+	Manifests:   []string{"tests/backend-session-persistence-header-httproute.yaml"},
 	Provisional: true,
 	Features: []features.FeatureName{
 		features.SupportGateway,
@@ -53,12 +53,12 @@ var XBackendSessionPersistenceHeaderHTTPRoute = confsuite.ConformanceTest{
 	},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		ns := confsuite.InfrastructureNamespace
-		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-header", Namespace: ns}
-		backendNN := types.NamespacedName{Name: "xbackend-session-persistence-header", Namespace: ns}
+		routeNN := types.NamespacedName{Name: "backend-session-persistence-header", Namespace: ns}
+		backendNN := types.NamespacedName{Name: "backend-session-persistence-header", Namespace: ns}
 		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndHTTPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
+		kubernetes.BackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
 
 		req := roundtripper.Request{
 			T:      t,
@@ -66,7 +66,7 @@ var XBackendSessionPersistenceHeaderHTTPRoute = confsuite.ConformanceTest{
 			URL: url.URL{
 				Scheme: "http",
 				Host:   httputils.CalculateHost(t, gwAddr, "http"),
-				Path:   "/xbackend-session-persistence-header",
+				Path:   "/backend-session-persistence-header",
 			},
 			Headers: map[string][]string{},
 		}
@@ -104,7 +104,7 @@ var XBackendSessionPersistenceHeaderHTTPRoute = confsuite.ConformanceTest{
 			URL: url.URL{
 				Scheme: "http",
 				Host:   httputils.CalculateHost(t, gwAddr, "http"),
-				Path:   "/xbackend-session-persistence-header",
+				Path:   "/backend-session-persistence-header",
 			},
 			Headers: map[string][]string{
 				sessionHeaderName: {sessionID},

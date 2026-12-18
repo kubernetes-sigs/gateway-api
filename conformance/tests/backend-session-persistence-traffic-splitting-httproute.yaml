@@ -1,7 +1,7 @@
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
-  name: xbackend-session-persistence-traffic-split-v1
+  name: backend-session-persistence-traffic-split-v1
   namespace: gateway-conformance-infra
 spec:
   type: EndpointSelector
@@ -18,7 +18,7 @@ spec:
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
-  name: xbackend-session-persistence-traffic-split-v2
+  name: backend-session-persistence-traffic-split-v2
   namespace: gateway-conformance-infra
 spec:
   type: EndpointSelector
@@ -35,7 +35,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: xbackend-session-persistence-traffic-split
+  name: backend-session-persistence-traffic-split
   namespace: gateway-conformance-infra
 spec:
   parentRefs:
@@ -44,13 +44,13 @@ spec:
   - matches:
     - path:
         type: PathPrefix
-        value: /xbackend-session-persistence-traffic-split
+        value: /backend-session-persistence-traffic-split
     backendRefs:
     - group: gateway.networking.x-k8s.io
       kind: XBackend
-      name: xbackend-session-persistence-traffic-split-v1
+      name: backend-session-persistence-traffic-split-v1
       weight: 70
     - group: gateway.networking.x-k8s.io
       kind: XBackend
-      name: xbackend-session-persistence-traffic-split-v2
+      name: backend-session-persistence-traffic-split-v2
       weight: 30

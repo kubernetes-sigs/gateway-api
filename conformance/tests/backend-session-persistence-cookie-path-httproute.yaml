@@ -1,7 +1,7 @@
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
-  name: xbackend-session-persistence-cookie-path
+  name: backend-session-persistence-cookie-path
   namespace: gateway-conformance-infra
 spec:
   type: EndpointSelector
@@ -13,12 +13,12 @@ spec:
   sessionPersistence:
     type: Cookie
     cookie:
-      path: /xbackend-session-persistence-cookie-path
+      path: /backend-session-persistence-cookie-path
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: xbackend-session-persistence-cookie-path
+  name: backend-session-persistence-cookie-path
   namespace: gateway-conformance-infra
 spec:
   parentRefs:
@@ -27,8 +27,8 @@ spec:
   - matches:
     - path:
         type: PathPrefix
-        value: /xbackend-session-persistence-cookie-path
+        value: /backend-session-persistence-cookie-path
     backendRefs:
     - group: gateway.networking.x-k8s.io
       kind: XBackend
-      name: xbackend-session-persistence-cookie-path
+      name: backend-session-persistence-cookie-path
