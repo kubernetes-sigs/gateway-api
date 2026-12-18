@@ -1,22 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: backend-status-lifecycle-echo
+  name: backend-observed-generation-bump-echo
   namespace: gateway-conformance-infra
   labels:
-    app: backend-status-lifecycle-echo
+    app: backend-observed-generation-bump-echo
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: backend-status-lifecycle-echo
+      app: backend-observed-generation-bump-echo
   template:
     metadata:
       labels:
-        app: backend-status-lifecycle-echo
+        app: backend-observed-generation-bump-echo
     spec:
       containers:
-        - name: backend-status-lifecycle-echo
+        - name: backend-observed-generation-bump-echo
           image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
           env:
             - name: POD_NAME
@@ -30,7 +30,7 @@ spec:
           resources:
             requests:
               cpu: 10m
-        - name: backend-status-lifecycle-echo-alt
+        - name: backend-observed-generation-bump-echo-alt
           image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
           env:
             - name: POD_NAME
@@ -52,7 +52,7 @@ spec:
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
-  name: backend-status-lifecycle
+  name: backend-observed-generation-bump
   namespace: gateway-conformance-infra
 spec:
   type: EndpointSelector
@@ -60,12 +60,12 @@ spec:
     number: 3000
   endpointSelector:
     matchLabels:
-      app: backend-status-lifecycle-echo
+      app: backend-observed-generation-bump-echo
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: backend-status-lifecycle
+  name: backend-observed-generation-bump
   namespace: gateway-conformance-infra
 spec:
   parentRefs:
@@ -74,8 +74,8 @@ spec:
     - matches:
         - path:
             type: PathPrefix
-            value: /backend-status-lifecycle
+            value: /backend-observed-generation-bump
       backendRefs:
         - group: gateway.networking.x-k8s.io
           kind: XBackend
-          name: backend-status-lifecycle
+          name: backend-observed-generation-bump

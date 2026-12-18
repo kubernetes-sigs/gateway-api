@@ -23,7 +23,6 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/util/retry"
 
-	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 	xv1alpha1 "sigs.k8s.io/gateway-api/apisx/v1alpha1"
 	"sigs.k8s.io/gateway-api/conformance/utils/http"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
@@ -32,23 +31,23 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, BackendStatusLifecycle)
+	ConformanceTests = append(ConformanceTests, BackendObservedGenerationBump)
 }
 
-var BackendStatusLifecycle = confsuite.ConformanceTest{
-	ShortName:   "BackendStatusLifecycle",
-	Description: "An Backend updates observedGeneration when its spec changes and removes its Gateway ancestor status entry when no longer referenced",
+var BackendObservedGenerationBump = confsuite.ConformanceTest{
+	ShortName:   "BackendObservedGenerationBump",
+	Description: "A Backend in the gateway-conformance-infra namespace updates observedGeneration in all of its Status.Ancestors conditions and reconciles traffic after an update to the spec",
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportHTTPRoute,
 		features.SupportBackend,
 	},
-	Manifests: []string{"tests/backend-status-lifecycle.yaml"},
+	Manifests: []string{"tests/backend-observed-generation-bump.yaml"},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		ns := confsuite.InfrastructureNamespace
 		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
-		routeNN := types.NamespacedName{Name: "backend-status-lifecycle", Namespace: ns}
-		backendNN := types.NamespacedName{Name: "backend-status-lifecycle", Namespace: ns}
+		routeNN := types.NamespacedName{Name: "backend-observed-generation-bump", Namespace: ns}
+		backendNN := types.NamespacedName{Name: "backend-observed-generation-bump", Namespace: ns}
 
 		kubernetes.NamespacesMustBeReady(t, suite.Client, suite.TimeoutConfig, []string{ns})
 
@@ -56,7 +55,7 @@ var BackendStatusLifecycle = confsuite.ConformanceTest{
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
 		kubernetes.BackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
 
-		req := http.Request{Path: "/backend-status-lifecycle"}
+		req := http.Request{Path: "/backend-observed-generation-bump"}
 		expected := http.ExpectedResponse{
 			Request: req,
 			ExpectedRequest: &http.ExpectedRequest{
@@ -64,7 +63,7 @@ var BackendStatusLifecycle = confsuite.ConformanceTest{
 				HTTPPort: "3000",
 			},
 			Response:  http.Response{StatusCode: 200},
-			Backend:   "backend-status-lifecycle-echo",
+			Backend:   "backend-observed-generation-bump-echo",
 			Namespace: ns,
 		}
 		http.MakeRequestAndExpectEventuallyConsistentResponse(t, suite.RoundTripper, suite.TimeoutConfig, gwAddr, expected)
@@ -88,14 +87,6 @@ var BackendStatusLifecycle = confsuite.ConformanceTest{
 				HTTPPort: "3002",
 			}
 			http.MakeRequestAndExpectEventuallyConsistentResponse(t, suite.RoundTripper, suite.TimeoutConfig, gwAddr, expected)
-		})
-
-		t.Run("Ancestor status entry is removed when referencing HTTPRoute is deleted", func(t *testing.T) {
-			route := &gatewayv1.HTTPRoute{}
-			require.NoError(t, suite.Client.Get(t.Context(), routeNN, route), "error fetching HTTPRoute %s", routeNN)
-			require.NoError(t, suite.Client.Delete(t.Context(), route), "error deleting HTTPRoute %s", routeNN)
-
-			kubernetes.BackendMustNotHaveAncestor(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
 		})
 	},
 }

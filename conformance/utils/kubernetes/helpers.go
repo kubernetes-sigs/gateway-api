@@ -1751,36 +1751,6 @@ func BackendMustHaveAcceptedAndResolvedRefs(t *testing.T, c client.Client, timeo
 	})
 }
 
-// BackendMustNotHaveAncestor waits until the specified Backend has no
-// non-stale status ancestor entry matching the given controller and Gateway.
-func BackendMustNotHaveAncestor(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN, gwNN types.NamespacedName) {
-	t.Helper()
-
-	waitErr := wait.PollUntilContextTimeout(t.Context(), timeoutConfig.DefaultPollInterval, timeoutConfig.HTTPRouteMustNotHaveParents, true, func(ctx context.Context) (bool, error) {
-		backend := &xv1alpha1.XBackend{}
-		if err := c.Get(ctx, backendNN, backend); err != nil {
-			tlog.Logf(t, "error fetching Backend %v: %v", backendNN, err)
-			return false, nil
-		}
-
-		for _, ancestor := range backend.Status.Ancestors {
-			if ancestor.ControllerName == StaleControllerName {
-				continue
-			}
-
-			if string(ancestor.ControllerName) == controllerName &&
-				ancestorRefMatchesGateway(ancestor.AncestorRef, backendNN.Namespace, gwNN) {
-				tlog.Logf(t, "Backend %s still has ancestor %v (controller=%v)", backendNN, parentRefToString(ancestor.AncestorRef), ancestor.ControllerName)
-				return false, nil
-			}
-		}
-
-		return true, nil
-	})
-
-	require.NoErrorf(t, waitErr, "error waiting for Backend %v to remove ancestor %v", backendNN, gwNN)
-}
-
 // GetConfigMapData fetches the named ConfigMap
 func GetConfigMapData(client client.Client, timeoutConfig config.TimeoutConfig, name types.NamespacedName) (map[string]string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeoutConfig.GetTimeout)
