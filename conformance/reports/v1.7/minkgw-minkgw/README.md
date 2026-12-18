@@ -6,25 +6,25 @@
 
 | API channel  | Implementation version                                        | Mode    | Report                                                   |
 |--------------|---------------------------------------------------------------|---------|----------------------------------------------------------|
-| experimental | [0.5.0](https://github.com/minkgw/minkgw/releases/tag/v0.5.0) | default | [0.5.0 report](./experimental-0.5.0-default-report.yaml) |
-| experimental | [0.7.0](https://github.com/minkgw/minkgw/releases/tag/v0.7.0) | default | [0.7.0 report](./experimental-0.7.0-default-report.yaml) |
+| experimental | [0.7.1](https://github.com/minkgw/minkgw/releases/tag/v0.7.1) | default | [0.7.1 report](./experimental-0.7.1-default-report.yaml) |
 
 ## Reproduce
 
 The suite runs in-cluster because each Gateway's address is the ClusterIP of its own data plane Service.
 You need Docker, [k3d](https://k3d.io), `kubectl`, Helm 3.8+, and Go 1.27.
 
-Clone the repository at `v0.7.0` (substitute `0.5.0` to reproduce the `0.5.0` report) and create a cluster with the experimental Gateway API CRDs:
+The conformance runner and the Gateway API version it targets are pinned in the repository, not in the chart. The `0.7.1` report was produced by the runner at commit `e260cc0`, the first to target Gateway API v1.7.1, against the released `0.7.1` chart. Clone the repository at that commit and create a cluster with the experimental Gateway API CRDs:
 
 ```shell
-git clone --branch v0.7.0 --depth 1 https://github.com/minkgw/minkgw.git && cd minkgw
+git clone https://github.com/minkgw/minkgw.git && cd minkgw
+git checkout e260cc0c5a2659cf716e422456f310d29c5c2384
 make k3d-up gateway-api-crds
 ```
 
 Install the released chart:
 
 ```shell
-helm install minkgw oci://ghcr.io/minkgw/charts/minkgw --version 0.7.0 \
+helm install minkgw oci://ghcr.io/minkgw/charts/minkgw --version 0.7.1 \
   --namespace minkgw --create-namespace \
   --set dataplane.service.type=ClusterIP \
   --set dataplane.replicasPerGateway=1 \
@@ -35,7 +35,7 @@ Build the conformance runner and run all five profiles (HTTP, GRPC, TLS, TCP, UD
 
 ```shell
 make conformance-image
-make conformance-run CONFORMANCE_IMPL_VERSION=0.7.0
+make conformance-run CONFORMANCE_IMPL_VERSION=0.7.1
 ```
 
 The report is written to `tests/conformance/conformance-report.yaml`.
