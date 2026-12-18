@@ -169,15 +169,30 @@ func assertTestMessage(t *testing.T, payload *tcpserver.TCPAssertions, expected 
 	}
 }
 
-// EchoSendOnce opens a single TCP connection to gwAddr, performs the
+// EchoSendOnce retries connection establishment up until the certain timeout
+// and then opens a single TCP connection to gwAddr, performs the
 // tcpserver TEST handshake, and returns the pod name from the JSON envelope.
 // It is intended for tests that need to attribute a single response to a
-// specific backend Pod (for example, weighted routing).
+// specific backend Pod, but also gives a chance to retry connection because some
+// gateways that expose a hostname (AWS LB DNS Name) can be temporarily unresolvable
+// even after the gateway has served traffic. (for example, weighted routing).
 func EchoSendOnce(ctx context.Context, gwAddr string, timeout time.Duration) (string, error) {
-	var dialer net.Dialer
-	conn, err := dialer.DialContext(ctx, "tcp", gwAddr)
-	if err != nil {
-		return "", fmt.Errorf("dialing TCP %s: %w", gwAddr, err)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	dialer := net.Dialer{}
+	var conn net.Conn
+	var err error
+	for {
+		// connection was established, move towards the request
+		if conn, err = dialer.DialContext(ctx, "tcp", gwAddr); err == nil {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return "", fmt.Errorf("dialing TCP %s (after %v): %w", gwAddr, timeout, err)
+		case <-time.After(250 * time.Millisecond):
+		}
 	}
 	defer conn.Close()
 
