@@ -346,38 +346,6 @@ const (
 	InferencePoolReasonInvalidExtensionRef InferencePoolReason = "InvalidExtensionRef"
 )
 
-const (
-	// InferencePoolConditionExported is a type of condition that indicates whether the
-	// controller was able to export the InferencePool to the specified clusters.
-	//
-	// Possible reasons for this condition to be True are:
-	//
-	// * "Exported"
-	//
-	// Possible reasons for this condition to be False are:
-	//
-	// * "NotRequested"
-	// * "NotSupported"
-	//
-	// Controllers MAY raise this condition with other reasons, but should
-	// prefer to use the reasons listed above to improve interoperability.
-	InferencePoolConditionExported InferencePoolConditionType = "Exported"
-
-	// InferencePoolReasonExported is a reason used with the "Exported" condition when the
-	// condition is true.
-	InferencePoolReasonExported InferencePoolReason = "Exported"
-
-	// InferencePoolReasonNotRequested is a reason used with the "Exported" condition when the
-	// condition is false and no export was requested by the InferencePool. This indicates a
-	// deliberate non-action rather than an error.
-	InferencePoolReasonNotRequested InferencePoolReason = "NotRequested"
-
-	// InferencePoolReasonNotSupported is a reason used with the "Exported" condition when the
-	// condition is false and the export was requested but is not supported by the implementation.
-	// Controllers should include details in the condition message.
-	InferencePoolReasonNotSupported InferencePoolReason = "NotSupported"
-)
-
 // ParentReference identifies an API object. It is used to associate the InferencePool with a
 // parent resource, such as a Gateway.
 type ParentReference struct {
