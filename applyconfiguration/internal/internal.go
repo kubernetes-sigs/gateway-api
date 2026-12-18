@@ -932,7 +932,21 @@ var schemaYAML = typed.YAMLObject(`types:
     - name: replacePrefixMatch
       type:
         scalar: string
+    - name: replaceRegexMatch
+      type:
+        namedType: io.k8s.sigs.gateway-api.apis.v1.HTTPPathRegexRewrite
     - name: type
+      type:
+        scalar: string
+      default: ""
+- name: io.k8s.sigs.gateway-api.apis.v1.HTTPPathRegexRewrite
+  map:
+    fields:
+    - name: pattern
+      type:
+        scalar: string
+      default: ""
+    - name: substitution
       type:
         scalar: string
       default: ""

@@ -128,6 +128,8 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		return &apisv1.HTTPPathMatchApplyConfiguration{}
 	case v1.SchemeGroupVersion.WithKind("HTTPPathModifier"):
 		return &apisv1.HTTPPathModifierApplyConfiguration{}
+	case v1.SchemeGroupVersion.WithKind("HTTPPathRegexRewrite"):
+		return &apisv1.HTTPPathRegexRewriteApplyConfiguration{}
 	case v1.SchemeGroupVersion.WithKind("HTTPQueryParamMatch"):
 		return &apisv1.HTTPQueryParamMatchApplyConfiguration{}
 	case v1.SchemeGroupVersion.WithKind("HTTPRequestMirrorFilter"):
