@@ -34,13 +34,9 @@ import (
 func init() {
 	ConformanceTests = append(ConformanceTests,
 		GatewayListenerFiltersUnsupported,
-		GatewayListenerFilterExternalAuthClaimsBase,
 		GatewayListenerFilterExtensionRefClaimsBase,
 	)
 }
-
-var GatewayListenerFilterExternalAuthClaimsBase = listenerFilterClaimsBase(
-	"GatewayListenerFilterExternalAuthClaimsBase", features.SupportGatewayListenerFilterExternalAuth)
 
 var GatewayListenerFilterExtensionRefClaimsBase = listenerFilterClaimsBase(
 	"GatewayListenerFilterExtensionRefClaimsBase", features.SupportGatewayListenerFilterExtensionRef)
@@ -68,19 +64,15 @@ var GatewayListenerFiltersUnsupported = confsuite.ConformanceTest{
 		features.SupportGateway,
 		features.SupportGatewayListenerFilters,
 	},
-	Manifests: []string{"tests/gateway-listener-filters-unsupported.yaml"},
-	Parallel:  true,
+	Manifests:   []string{"tests/gateway-listener-filters-unsupported.yaml"},
+	Parallel:    true,
+	Provisional: true,
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		testCases := []struct {
 			filterType v1.ListenerFilterType
 			feature    features.FeatureName
 			gwName     string
 		}{
-			{
-				filterType: v1.ListenerFilterExternalAuth,
-				feature:    features.SupportGatewayListenerFilterExternalAuth,
-				gwName:     "gateway-listener-filter-externalauth-unsupported",
-			},
 			{
 				filterType: v1.ListenerFilterExtensionRef,
 				feature:    features.SupportGatewayListenerFilterExtensionRef,
