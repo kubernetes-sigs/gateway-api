@@ -27,9 +27,9 @@ const (
 
 	// BundleVersion is the value used for the "gateway.networking.k8s.io/bundle-version" annotation.
 	// These value must be updated during the release process.
-	BundleVersion = "v0.0.0-dev"
+	BundleVersion = "v1.7.1"
 
 	// ApprovalLink is the value used for the "api-approved.kubernetes.io" annotation.
 	// These value must be updated during the release process.
-	ApprovalLink = "https://github.com/kubernetes-sigs/gateway-api/pull/4530"
+	ApprovalLink = "https://github.com/kubernetes-sigs/gateway-api/pull/5371"
 )
