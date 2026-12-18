@@ -34,7 +34,7 @@ fi
 error_count=0
 error_files=""
 
-for file in config/crd/standard/*.yaml; do
+for file in config/crd/standard/*.yaml config/crd/ai/*.yaml; do
   filename="$(basename "${file}")"
 
   if [[ "${filename}" == "kustomization.yaml" || "${filename}" == *_vap_*.yaml ]]; then

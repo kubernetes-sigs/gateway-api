@@ -1,0 +1,2 @@
+resources:
+- inference.networking.k8s.io_inferencepools.yaml

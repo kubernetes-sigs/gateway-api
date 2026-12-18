@@ -28,6 +28,7 @@ import (
 	"golang.org/x/tools/go/packages"
 	apiext "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-tools/pkg/crd"
 	crdmarkers "sigs.k8s.io/controller-tools/pkg/crd/markers"
 	"sigs.k8s.io/controller-tools/pkg/loader"
@@ -64,10 +65,17 @@ var standardKinds = map[string]bool{
 	"UDPRoute":         true,
 }
 
+// aiGroups lists API groups distributed via the opt-in AI release bundles
+// (*-install-with-ai.yaml) rather than the default standard/experimental bundles.
+var aiGroups = map[string]bool{
+	"inference.networking.k8s.io":  true,
+	"ai.gateway.networking.k8s.io": true,
+}
+
 // This generation code is largely copied from
 // github.com/kubernetes-sigs/controller-tools/blob/ab52f76cc7d167925b2d5942f24bf22e30f49a02/pkg/crd/gen.go
 func main() {
-	channels := []string{"standard", "experimental"}
+	channels := []string{"standard", "experimental", "ai"}
 	bundleVersion := consts.BundleVersion
 
 	experimentalOnly := flag.Bool("experimental-only", false, "Generate only experimental CRDs")
@@ -90,6 +98,7 @@ func main() {
 		"sigs.k8s.io/gateway-api/apis/v1beta1",
 		"sigs.k8s.io/gateway-api/apis/v1",
 		"sigs.k8s.io/gateway-api/apisx/v1alpha1",
+		"sigs.k8s.io/gateway-api/apis/ai/inference/v1",
 	)
 	if err != nil {
 		log.Fatalf("failed to load package roots: %s", err)
@@ -130,8 +139,11 @@ func main() {
 		if err := applyGatewayTypeValidations(parser, channel); err != nil {
 			log.Fatalf("failed to apply Gateway validation markers: %s", err)
 		}
+		if err := os.MkdirAll(fmt.Sprintf("config/crd/%s", channel), 0o750); err != nil { // #nosec G703 -- path is derived from a hardcoded channel list
+			log.Fatalf("failed to create CRD directory: %s", err)
+		}
 		for _, groupKind := range kubeKinds {
-			if channel == "standard" && !standardKinds[groupKind.Kind] {
+			if !shouldGenerateCRD(channel, groupKind) {
 				continue
 			}
 
@@ -140,13 +152,7 @@ func main() {
 			parser.NeedCRDFor(groupKind, nil)
 			crdRaw := parser.CustomResourceDefinitions[groupKind]
 
-			// Inline version of "addAttribution(&crdRaw)" ...
-			if crdRaw.Annotations == nil {
-				crdRaw.Annotations = map[string]string{}
-			}
-			crdRaw.Annotations[consts.BundleVersionAnnotation] = bundleVersion
-			crdRaw.Annotations[consts.ChannelAnnotation] = channel
-			crdRaw.Annotations[apiext.KubeAPIApprovedAnnotation] = consts.ApprovalLink
+			setCRDAnnotations(&crdRaw, channel, bundleVersion)
 
 			// Prevent the top level metadata for the CRD to be generated regardless of the intention in the arguments
 			crd.FixTopLevelMetadata(crdRaw)
@@ -175,7 +181,7 @@ func main() {
 			}
 
 			fileName := fmt.Sprintf("config/crd/%s/%s_%s.yaml", channel, crdRaw.Spec.Group, crdRaw.Spec.Names.Plural)
-			err = os.WriteFile(fileName, out, 0o600)
+			err = os.WriteFile(fileName, out, 0o600) // #nosec G703 -- path is derived from a hardcoded channel list and CRD group/plural
 			if err != nil {
 				log.Fatalf("failed to write CRD: %s", err)
 			}
@@ -183,6 +189,10 @@ func main() {
 	}
 
 	for _, channel := range channels {
+		// Opt-in AI CRDs do not ship a safe-upgrades ValidatingAdmissionPolicy manifest.
+		if channel == "ai" {
+			continue
+		}
 		err := updateVAP(channel, bundleVersion)
 		if err != nil {
 			log.Fatalf("failed to update vap: %s", err)
@@ -192,6 +202,41 @@ func main() {
 	if loader.PrintErrors(roots, packages.TypeError) {
 		log.Fatalf("not all generators ran successfully")
 	}
+}
+
+func shouldGenerateCRD(channel string, groupKind schema.GroupKind) bool {
+	isAI := aiGroups[groupKind.Group]
+	if channel == "ai" {
+		return isAI
+	}
+	if isAI {
+		return false
+	}
+	if channel == "standard" {
+		return standardKinds[groupKind.Kind]
+	}
+	return true
+}
+
+func setCRDAnnotations(crdRaw *apiext.CustomResourceDefinition, channel, bundleVersion string) {
+	if crdRaw.Annotations == nil {
+		crdRaw.Annotations = map[string]string{}
+	}
+	if aiGroups[crdRaw.Spec.Group] {
+		// AI-group CRDs use <group>/bundle-version and omit gateway.networking.k8s.io/*
+		// channel/bundle-version annotations so getAPIVersionAndChannel in current and
+		// already-released conformance suites does not fail with channel/version conflicts.
+		delete(crdRaw.Annotations, consts.BundleVersionAnnotation)
+		delete(crdRaw.Annotations, consts.ChannelAnnotation)
+		crdRaw.Annotations[fmt.Sprintf("%s/bundle-version", crdRaw.Spec.Group)] = bundleVersion
+		if crdRaw.Annotations[apiext.KubeAPIApprovedAnnotation] == "" {
+			crdRaw.Annotations[apiext.KubeAPIApprovedAnnotation] = consts.ApprovalLink
+		}
+		return
+	}
+	crdRaw.Annotations[consts.BundleVersionAnnotation] = bundleVersion
+	crdRaw.Annotations[consts.ChannelAnnotation] = channel
+	crdRaw.Annotations[apiext.KubeAPIApprovedAnnotation] = consts.ApprovalLink
 }
 
 func applyGatewayTypeValidations(parser *crd.Parser, channel string) error {

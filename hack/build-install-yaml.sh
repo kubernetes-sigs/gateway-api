@@ -15,50 +15,74 @@
 # limitations under the License.
 
 set -o errexit
+set -o nounset
 set -o pipefail
 
 CHANNELS=(standard experimental)
+INCLUDE_AI=true
 
-if [ "$1" == "--experimental-only" ]; then
+if [ "${1:-}" == "--experimental-only" ]; then
     CHANNELS=(experimental)
+    INCLUDE_AI=false
     shift
 fi
-
-set -o nounset
 
 readonly YEAR=$(date +"%Y")
 
 mkdir -p release/
 
-for CHANNEL in "${CHANNELS[@]}"; do
-    echo $CHANNEL
+build_bundle() {
+    local output_file="$1"
+    local header="$2"
+    shift 2
+
     # Make clean files with boilerplate
-    cat hack/boilerplate/boilerplate.sh.txt > release/${CHANNEL}-install.yaml
+    cat hack/boilerplate/boilerplate.sh.txt > "${output_file}"
 
     if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-        sed -i "s/YEAR/${YEAR}/g" release/${CHANNEL}-install.yaml
+        sed -i "s/YEAR/${YEAR}/g" "${output_file}"
     elif [[ "$OSTYPE" == "darwin"* ]]; then
-        sed -i '' "s/YEAR/${YEAR}/g" release/${CHANNEL}-install.yaml
+        sed -i '' "s/YEAR/${YEAR}/g" "${output_file}"
     else
         echo "Unsupported OS"
         exit 1
     fi
 
-    cat << EOF >> release/${CHANNEL}-install.yaml
+    cat << EOF >> "${output_file}"
 #
-# Gateway API ${CHANNEL^} channel install
+# ${header}
 #
 EOF
 
-    for file in config/crd/${CHANNEL}/gateway*.yaml
-    do
-        echo "---" >> release/${CHANNEL}-install.yaml
-        echo "#" >> release/${CHANNEL}-install.yaml
-        echo "# $file" >> release/${CHANNEL}-install.yaml
-        echo "#" >> release/${CHANNEL}-install.yaml
-        cat "$file" >> release/${CHANNEL}-install.yaml
+    for dir in "$@"; do
+        for file in "${dir}"/*.yaml
+        do
+            if [[ "${file##*/}" == "kustomization.yaml" ]]; then
+                continue
+            fi
+            echo "---" >> "${output_file}"
+            echo "#" >> "${output_file}"
+            echo "# $file" >> "${output_file}"
+            echo "#" >> "${output_file}"
+            cat "$file" >> "${output_file}"
+        done
     done
+}
 
+GENERATED_FILES=()
+
+for CHANNEL in "${CHANNELS[@]}"; do
+    echo "${CHANNEL}"
+    out="release/${CHANNEL}-install.yaml"
+    build_bundle "${out}" "Gateway API ${CHANNEL^} channel install" "config/crd/${CHANNEL}"
+    GENERATED_FILES+=("${out}")
+
+    if [[ "${INCLUDE_AI}" == "true" ]]; then
+        echo "${CHANNEL}-with-ai"
+        ai_out="release/${CHANNEL}-install-with-ai.yaml"
+        build_bundle "${ai_out}" "Gateway API ${CHANNEL^} channel install (with AI APIs)" "config/crd/${CHANNEL}" "config/crd/ai"
+        GENERATED_FILES+=("${ai_out}")
+    fi
 done
 
-echo "Generated:" release/*-install.yaml
+echo "Generated:" "${GENERATED_FILES[@]}"

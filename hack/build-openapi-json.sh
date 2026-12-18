@@ -21,7 +21,7 @@ set -o pipefail
 ROOT=$(dirname "${BASH_SOURCE[0]}")/..
 cd "$ROOT" || exit 1
 
-CHANNELS=(standard experimental)
+CHANNELS=(standard experimental ai)
 
 OUTPUT_DIR="${OUTPUT_DIR:-"release"}"
 
@@ -63,6 +63,8 @@ fi
 
 mkdir -p "$OUTPUT_DIR"
 
+GENERATED_FILES=()
+
 for CHANNEL in "${CHANNELS[@]}"; do
     echo "$CHANNEL"
 
@@ -72,13 +74,38 @@ for CHANNEL in "${CHANNELS[@]}"; do
       name="$CHANNEL"
     fi
 
+    CRD_FILES=()
+    for file in "./config/crd/${CHANNEL}"/*.yaml; do
+      filename="${file##*/}"
+      if [[ "${filename}" == "kustomization.yaml" || "${filename}" == *_vap_*.yaml ]]; then
+        continue
+      fi
+      CRD_FILES+=("$file")
+    done
+
+    if [[ "$CHANNEL" == "ai" ]]; then
+      SPEC_NAME="Gateway API AI APIs"
+    else
+      SPEC_NAME="Gateway API ${CHANNEL} channel"
+    fi
+
+    out="${OUTPUT_DIR}/${name}-swagger.json"
+    GEN_ARGS=(
+      --name "${SPEC_NAME}"
+      --version "$VERSION"
+      --output "${out}"
+      --pretty-print="${PRETTY:-false}"
+    )
+    # Opt-in AI APIs are not yet wired into pkg/generated/openapi; omit
+    # --add-gateway-api-object-defs so CRD-derived definitions are preserved.
+    if [[ "$CHANNEL" != "ai" ]]; then
+      GEN_ARGS+=(--add-gateway-api-object-defs)
+    fi
+
     go run ./tools/openapi-generator \
-      --name "Gateway API ${CHANNEL} channel" \
-      --version "$VERSION" \
-      --output "${OUTPUT_DIR}/${name}-swagger.json" \
-      --add-gateway-api-object-defs \
-      --pretty-print="${PRETTY:-false}" \
-      "./config/crd/${CHANNEL}/gateway"*
+      "${GEN_ARGS[@]}" \
+      "${CRD_FILES[@]}"
+    GENERATED_FILES+=("${out}")
 done
 
-echo "Generated:" "$OUTPUT_DIR"/*-swagger.json
+echo "Generated:" "${GENERATED_FILES[@]}"
