@@ -361,20 +361,32 @@ const (
 	//
 	// Controllers MAY raise this condition with other reasons, but should
 	// prefer to use the reasons listed above to improve interoperability.
+	//
+	// Deprecated: Multi-cluster InferencePool export (InferencePoolImport) is not migrated
+	// to Gateway API v1.8; retained for Go API compatibility with gateway-api-inference-extension v1.6.2.
 	InferencePoolConditionExported InferencePoolConditionType = "Exported"
 
 	// InferencePoolReasonExported is a reason used with the "Exported" condition when the
 	// condition is true.
+	//
+	// Deprecated: Multi-cluster InferencePool export (InferencePoolImport) is not migrated
+	// to Gateway API v1.8; retained for Go API compatibility with gateway-api-inference-extension v1.6.2.
 	InferencePoolReasonExported InferencePoolReason = "Exported"
 
 	// InferencePoolReasonNotRequested is a reason used with the "Exported" condition when the
 	// condition is false and no export was requested by the InferencePool. This indicates a
 	// deliberate non-action rather than an error.
+	//
+	// Deprecated: Multi-cluster InferencePool export (InferencePoolImport) is not migrated
+	// to Gateway API v1.8; retained for Go API compatibility with gateway-api-inference-extension v1.6.2.
 	InferencePoolReasonNotRequested InferencePoolReason = "NotRequested"
 
 	// InferencePoolReasonNotSupported is a reason used with the "Exported" condition when the
 	// condition is false and the export was requested but is not supported by the implementation.
 	// Controllers should include details in the condition message.
+	//
+	// Deprecated: Multi-cluster InferencePool export (InferencePoolImport) is not migrated
+	// to Gateway API v1.8; retained for Go API compatibility with gateway-api-inference-extension v1.6.2.
 	InferencePoolReasonNotSupported InferencePoolReason = "NotSupported"
 )
 
