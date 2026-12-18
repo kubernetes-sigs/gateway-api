@@ -33,7 +33,7 @@ func init() {
 
 var BackendEndpointSelectorHTTPRoute = confsuite.ConformanceTest{
 	ShortName:   "BackendEndpointSelectorHTTPRoute",
-	Description: "An HTTPRoute referencing an EndpointSelector Backend routes traffic directly to selected Service-less pods",
+	Description: "An HTTPRoute referencing EndpointSelector Backends with core protocols (omitted, HTTP, HTTP11, H2C) routes traffic using the configured backend protocol",
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportHTTPRoute,
@@ -44,21 +44,56 @@ var BackendEndpointSelectorHTTPRoute = confsuite.ConformanceTest{
 		ns := confsuite.InfrastructureNamespace
 		routeNN := types.NamespacedName{Name: "backend-endpoint-selector-httproute", Namespace: ns}
 		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
-		backendNN := types.NamespacedName{Name: "backend-http", Namespace: ns}
+
+		testCases := []struct {
+			name                string
+			backendName         string
+			wantBackendProtocol string
+		}{
+			{
+				name:        "protocol omitted defaults to HTTP",
+				backendName: "backend-proto-default",
+			},
+			{
+				name:        "protocol HTTP",
+				backendName: "backend-proto-http",
+			},
+			{
+				name:                "protocol HTTP11 reaches backend over HTTP/1.1",
+				backendName:         "backend-proto-http11",
+				wantBackendProtocol: "HTTP/1.1",
+			},
+			{
+				name:                "protocol H2C reaches backend over HTTP/2.0",
+				backendName:         "backend-proto-h2c",
+				wantBackendProtocol: "HTTP/2.0",
+			},
+		}
 
 		kubernetes.NamespacesMustBeReady(t, suite.Client, suite.TimeoutConfig, []string{ns})
 
 		gwAddr := kubernetes.GatewayAndHTTPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.BackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
 
-		t.Run("HTTP request should reach EndpointSelector Backend pods", func(t *testing.T) {
-			http.MakeRequestAndExpectEventuallyConsistentResponse(t, suite.RoundTripper, suite.TimeoutConfig, gwAddr, http.ExpectedResponse{
-				Request:   http.Request{Path: "/backend-http"},
-				Response:  http.Response{StatusCode: 200},
-				Backend:   "backend-http-echo",
-				Namespace: ns,
+		for _, tc := range testCases {
+			backendNN := types.NamespacedName{Name: tc.backendName, Namespace: ns}
+			kubernetes.BackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
+		}
+
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				path := "/" + tc.backendName
+				http.MakeRequestAndExpectEventuallyConsistentResponse(t, suite.RoundTripper, suite.TimeoutConfig, gwAddr, http.ExpectedResponse{
+					Request: http.Request{Path: path},
+					ExpectedRequest: &http.ExpectedRequest{
+						Path:            path,
+						BackendProtocol: tc.wantBackendProtocol,
+					},
+					Response:  http.Response{StatusCode: 200},
+					Backend:   tc.backendName + "-echo",
+					Namespace: ns,
+				})
 			})
-		})
+		}
 	},
 }
