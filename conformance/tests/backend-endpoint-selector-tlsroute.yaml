@@ -1,22 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: xbackend-tls-passthrough-echo
+  name: backend-tls-passthrough-echo
   namespace: gateway-conformance-infra
   labels:
-    app: xbackend-tls-passthrough-echo
+    app: backend-tls-passthrough-echo
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: xbackend-tls-passthrough-echo
+      app: backend-tls-passthrough-echo
   template:
     metadata:
       labels:
-        app: xbackend-tls-passthrough-echo
+        app: backend-tls-passthrough-echo
     spec:
       containers:
-        - name: xbackend-tls-passthrough-echo
+        - name: backend-tls-passthrough-echo
           image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
           resources:
             requests:
@@ -53,7 +53,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
-  name: xbackend-tls-passthrough-gateway
+  name: backend-tls-passthrough-gateway
   namespace: gateway-conformance-infra
 spec:
   gatewayClassName: "{GATEWAY_CLASS_NAME}"
@@ -73,7 +73,7 @@ spec:
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
-  name: xbackend-tls-passthrough
+  name: backend-tls-passthrough
   namespace: gateway-conformance-infra
 spec:
   type: EndpointSelector
@@ -81,20 +81,20 @@ spec:
     number: 8443
   endpointSelector:
     matchLabels:
-      app: xbackend-tls-passthrough-echo
+      app: backend-tls-passthrough-echo
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: TLSRoute
 metadata:
-  name: xbackend-endpoint-selector-tlsroute
+  name: backend-endpoint-selector-tlsroute
   namespace: gateway-conformance-infra
 spec:
   parentRefs:
-    - name: xbackend-tls-passthrough-gateway
+    - name: backend-tls-passthrough-gateway
   hostnames:
     - abc.example.com
   rules:
     - backendRefs:
         - group: gateway.networking.x-k8s.io
           kind: XBackend
-          name: xbackend-tls-passthrough
+          name: backend-tls-passthrough

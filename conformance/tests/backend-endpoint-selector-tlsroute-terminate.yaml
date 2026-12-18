@@ -1,22 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: xbackend-tls-terminate-echo
+  name: backend-tls-terminate-echo
   namespace: gateway-conformance-infra
   labels:
-    app: xbackend-tls-terminate-echo
+    app: backend-tls-terminate-echo
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: xbackend-tls-terminate-echo
+      app: backend-tls-terminate-echo
   template:
     metadata:
       labels:
-        app: xbackend-tls-terminate-echo
+        app: backend-tls-terminate-echo
     spec:
       containers:
-        - name: xbackend-tls-terminate-echo
+        - name: backend-tls-terminate-echo
           image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
           env:
             - name: POD_NAME
@@ -36,7 +36,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
-  name: xbackend-tls-terminate-gateway
+  name: backend-tls-terminate-gateway
   namespace: gateway-conformance-infra
 spec:
   gatewayClassName: "{GATEWAY_CLASS_NAME}"
@@ -58,7 +58,7 @@ spec:
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
-  name: xbackend-tls-terminate
+  name: backend-tls-terminate
   namespace: gateway-conformance-infra
 spec:
   type: EndpointSelector
@@ -66,20 +66,20 @@ spec:
     number: 3000
   endpointSelector:
     matchLabels:
-      app: xbackend-tls-terminate-echo
+      app: backend-tls-terminate-echo
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: TLSRoute
 metadata:
-  name: xbackend-endpoint-selector-tlsroute-terminate
+  name: backend-endpoint-selector-tlsroute-terminate
   namespace: gateway-conformance-infra
 spec:
   parentRefs:
-    - name: xbackend-tls-terminate-gateway
+    - name: backend-tls-terminate-gateway
   hostnames:
     - tls.example.com
   rules:
     - backendRefs:
         - group: gateway.networking.x-k8s.io
           kind: XBackend
-          name: xbackend-tls-terminate
+          name: backend-tls-terminate

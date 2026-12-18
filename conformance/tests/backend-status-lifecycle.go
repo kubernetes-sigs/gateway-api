@@ -32,31 +32,31 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, XBackendStatusLifecycle)
+	ConformanceTests = append(ConformanceTests, BackendStatusLifecycle)
 }
 
-var XBackendStatusLifecycle = confsuite.ConformanceTest{
-	ShortName:   "XBackendStatusLifecycle",
-	Description: "An XBackend updates observedGeneration when its spec changes and removes its Gateway ancestor status entry when no longer referenced",
+var BackendStatusLifecycle = confsuite.ConformanceTest{
+	ShortName:   "BackendStatusLifecycle",
+	Description: "An Backend updates observedGeneration when its spec changes and removes its Gateway ancestor status entry when no longer referenced",
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportHTTPRoute,
 		features.SupportBackend,
 	},
-	Manifests: []string{"tests/xbackend-status-lifecycle.yaml"},
+	Manifests: []string{"tests/backend-status-lifecycle.yaml"},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		ns := confsuite.InfrastructureNamespace
 		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
-		routeNN := types.NamespacedName{Name: "xbackend-status-lifecycle", Namespace: ns}
-		backendNN := types.NamespacedName{Name: "xbackend-status-lifecycle", Namespace: ns}
+		routeNN := types.NamespacedName{Name: "backend-status-lifecycle", Namespace: ns}
+		backendNN := types.NamespacedName{Name: "backend-status-lifecycle", Namespace: ns}
 
 		kubernetes.NamespacesMustBeReady(t, suite.Client, suite.TimeoutConfig, []string{ns})
 
 		gwAddr := kubernetes.GatewayAndHTTPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
+		kubernetes.BackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
 
-		req := http.Request{Path: "/xbackend-status-lifecycle"}
+		req := http.Request{Path: "/backend-status-lifecycle"}
 		expected := http.ExpectedResponse{
 			Request: req,
 			ExpectedRequest: &http.ExpectedRequest{
@@ -64,7 +64,7 @@ var XBackendStatusLifecycle = confsuite.ConformanceTest{
 				HTTPPort: "3000",
 			},
 			Response:  http.Response{StatusCode: 200},
-			Backend:   "xbackend-status-lifecycle-echo",
+			Backend:   "backend-status-lifecycle-echo",
 			Namespace: ns,
 		}
 		http.MakeRequestAndExpectEventuallyConsistentResponse(t, suite.RoundTripper, suite.TimeoutConfig, gwAddr, expected)
@@ -78,10 +78,10 @@ var XBackendStatusLifecycle = confsuite.ConformanceTest{
 				backend.Spec.Port.Number = 3002
 				return suite.Client.Update(t.Context(), backend)
 			})
-			require.NoError(t, err, "error updating port on XBackend %s", backendNN)
+			require.NoError(t, err, "error updating port on Backend %s", backendNN)
 
 			// Only succeeds once the implementation's conditions carry the new generation.
-			kubernetes.XBackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
+			kubernetes.BackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
 
 			expected.ExpectedRequest = &http.ExpectedRequest{
 				Request:  req,
@@ -95,7 +95,7 @@ var XBackendStatusLifecycle = confsuite.ConformanceTest{
 			require.NoError(t, suite.Client.Get(t.Context(), routeNN, route), "error fetching HTTPRoute %s", routeNN)
 			require.NoError(t, suite.Client.Delete(t.Context(), route), "error deleting HTTPRoute %s", routeNN)
 
-			kubernetes.XBackendMustNotHaveAncestor(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
+			kubernetes.BackendMustNotHaveAncestor(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
 		})
 	},
 }

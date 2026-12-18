@@ -1,22 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: xbackend-tcp-echo
+  name: backend-tcp-echo
   namespace: gateway-conformance-infra
   labels:
-    app: xbackend-tcp-echo
+    app: backend-tcp-echo
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: xbackend-tcp-echo
+      app: backend-tcp-echo
   template:
     metadata:
       labels:
-        app: xbackend-tcp-echo
+        app: backend-tcp-echo
     spec:
       containers:
-        - name: xbackend-tcp-echo
+        - name: backend-tcp-echo
           image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
           env:
             - name: POD_NAME
@@ -36,7 +36,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
-  name: xbackend-tcp-gateway
+  name: backend-tcp-gateway
   namespace: gateway-conformance-infra
 spec:
   gatewayClassName: "{GATEWAY_CLASS_NAME}"
@@ -53,7 +53,7 @@ spec:
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
-  name: xbackend-tcp
+  name: backend-tcp
   namespace: gateway-conformance-infra
 spec:
   type: EndpointSelector
@@ -61,18 +61,18 @@ spec:
     number: 3000
   endpointSelector:
     matchLabels:
-      app: xbackend-tcp-echo
+      app: backend-tcp-echo
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
-  name: xbackend-endpoint-selector-tcproute
+  name: backend-endpoint-selector-tcproute
   namespace: gateway-conformance-infra
 spec:
   parentRefs:
-    - name: xbackend-tcp-gateway
+    - name: backend-tcp-gateway
   rules:
     - backendRefs:
         - group: gateway.networking.x-k8s.io
           kind: XBackend
-          name: xbackend-tcp
+          name: backend-tcp

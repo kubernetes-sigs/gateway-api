@@ -30,51 +30,51 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, XBackendEndpointSelectorGRPCRoute)
+	ConformanceTests = append(ConformanceTests, BackendEndpointSelectorGRPCRoute)
 }
 
-var XBackendEndpointSelectorGRPCRoute = confsuite.ConformanceTest{
-	ShortName:   "XBackendEndpointSelectorGRPCRoute",
-	Description: "A GRPCRoute referencing EndpointSelector XBackends (with omitted protocol and explicit H2C) routes gRPC traffic to selected Service-less pods",
+var BackendEndpointSelectorGRPCRoute = confsuite.ConformanceTest{
+	ShortName:   "BackendEndpointSelectorGRPCRoute",
+	Description: "A GRPCRoute referencing EndpointSelector Backends (with omitted protocol and explicit H2C) routes gRPC traffic to selected Service-less pods",
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportGRPCRoute,
 		features.SupportBackend,
 	},
-	Manifests: []string{"tests/xbackend-endpoint-selector-grpcroute.yaml"},
+	Manifests: []string{"tests/backend-endpoint-selector-grpcroute.yaml"},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		ns := confsuite.InfrastructureNamespace
-		routeNN := types.NamespacedName{Name: "xbackend-endpoint-selector-grpcroute", Namespace: ns}
+		routeNN := types.NamespacedName{Name: "backend-endpoint-selector-grpcroute", Namespace: ns}
 		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
-		defaultBackendNN := types.NamespacedName{Name: "xbackend-grpc-default", Namespace: ns}
-		h2cBackendNN := types.NamespacedName{Name: "xbackend-grpc-h2c", Namespace: ns}
+		defaultBackendNN := types.NamespacedName{Name: "backend-grpc-default", Namespace: ns}
+		h2cBackendNN := types.NamespacedName{Name: "backend-grpc-h2c", Namespace: ns}
 
 		kubernetes.NamespacesMustBeReady(t, suite.Client, suite.TimeoutConfig, []string{ns})
 
 		gwAddr := kubernetes.GatewayAndRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), &gatewayv1.GRPCRoute{}, true, routeNN)
 		kubernetes.GRPCRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, defaultBackendNN, gwNN)
-		kubernetes.XBackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, h2cBackendNN, gwNN)
+		kubernetes.BackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, defaultBackendNN, gwNN)
+		kubernetes.BackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, h2cBackendNN, gwNN)
 
-		const authority = "xbackend-grpc.example.com"
-		t.Run("gRPC Echo reaches EndpointSelector XBackend with omitted protocol", func(t *testing.T) {
+		const authority = "backend-grpc.example.com"
+		t.Run("gRPC Echo reaches EndpointSelector Backend with omitted protocol", func(t *testing.T) {
 			grpc.MakeRequestAndExpectEventuallyConsistentResponse(t, suite.GRPCClient, suite.TimeoutConfig, gwAddr, grpc.ExpectedResponse{
 				EchoRequest: &pb.EchoRequest{},
 				RequestMetadata: &grpc.RequestMetadata{
 					Authority: authority,
 				},
-				Backend:   "xbackend-grpc-default-echo",
+				Backend:   "backend-grpc-default-echo",
 				Namespace: ns,
 			})
 		})
 
-		t.Run("gRPC EchoTwo reaches EndpointSelector XBackend with protocol H2C", func(t *testing.T) {
+		t.Run("gRPC EchoTwo reaches EndpointSelector Backend with protocol H2C", func(t *testing.T) {
 			grpc.MakeRequestAndExpectEventuallyConsistentResponse(t, suite.GRPCClient, suite.TimeoutConfig, gwAddr, grpc.ExpectedResponse{
 				EchoTwoRequest: &pb.EchoRequest{},
 				RequestMetadata: &grpc.RequestMetadata{
 					Authority: authority,
 				},
-				Backend:   "xbackend-grpc-h2c-echo",
+				Backend:   "backend-grpc-h2c-echo",
 				Namespace: ns,
 			})
 		})

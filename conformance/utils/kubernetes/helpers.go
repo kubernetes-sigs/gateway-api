@@ -1686,16 +1686,16 @@ func ancestorRefMatchesGateway(ref gatewayv1.ParentReference, backendNamespace s
 	return ref.Name == gatewayv1.ObjectName(gwNN.Name) && ns == gwNN.Namespace
 }
 
-// XBackendMustHaveCondition checks that the specified XBackend has the supplied
+// BackendMustHaveCondition checks that the specified Backend has the supplied
 // Condition for the given controller and Gateway ancestor, halting after the
 // timeout is exceeded.
-func XBackendMustHaveCondition(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN, gwNN types.NamespacedName, condition metav1.Condition) {
+func BackendMustHaveCondition(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN, gwNN types.NamespacedName, condition metav1.Condition) {
 	t.Helper()
 
 	waitErr := wait.PollUntilContextTimeout(t.Context(), timeoutConfig.DefaultPollInterval, timeoutConfig.HTTPRouteMustHaveCondition, true, func(ctx context.Context) (bool, error) {
 		backend := &xv1alpha1.XBackend{}
 		if err := c.Get(ctx, backendNN, backend); err != nil {
-			tlog.Logf(t, "error fetching XBackend %v: %v", backendNN, err)
+			tlog.Logf(t, "error fetching Backend %v: %v", backendNN, err)
 			return false, nil
 		}
 
@@ -1709,7 +1709,7 @@ func XBackendMustHaveCondition(t *testing.T, c client.Client, timeoutConfig conf
 			}
 
 			if err := ConditionsHaveLatestObservedGeneration(backend, ancestor.Conditions); err != nil {
-				tlog.Logf(t, "XBackend %s (controller=%v, ancestorRef=%v) %v",
+				tlog.Logf(t, "Backend %s (controller=%v, ancestorRef=%v) %v",
 					backendNN, ancestor.ControllerName, parentRefToString(ancestor.AncestorRef), err,
 				)
 				return false, nil
@@ -1723,43 +1723,43 @@ func XBackendMustHaveCondition(t *testing.T, c client.Client, timeoutConfig conf
 		}
 
 		if !conditionFound {
-			tlog.Logf(t, "XBackend %s condition %s=%s (reason=%q) not yet met for controller=%q gateway=%s; observed ancestors: %+v",
+			tlog.Logf(t, "Backend %s condition %s=%s (reason=%q) not yet met for controller=%q gateway=%s; observed ancestors: %+v",
 				backendNN, condition.Type, condition.Status, condition.Reason, controllerName, gwNN, backend.Status.Ancestors)
 		}
 
 		return conditionFound, nil
 	})
 
-	require.NoErrorf(t, waitErr, "error waiting for XBackend %v status to have Condition %v", backendNN, condition)
+	require.NoErrorf(t, waitErr, "error waiting for Backend %v status to have Condition %v", backendNN, condition)
 }
 
-// XBackendMustHaveAcceptedAndResolvedRefs checks that the specified XBackend has
+// BackendMustHaveAcceptedAndResolvedRefs checks that the specified Backend has
 // both Accepted=True (Reason: Accepted) and ResolvedRefs=True (Reason: ResolvedRefs)
 // for the given controller and Gateway ancestor.
-func XBackendMustHaveAcceptedAndResolvedRefs(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN, gwNN types.NamespacedName) {
+func BackendMustHaveAcceptedAndResolvedRefs(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN, gwNN types.NamespacedName) {
 	t.Helper()
 
-	XBackendMustHaveCondition(t, c, timeoutConfig, controllerName, backendNN, gwNN, metav1.Condition{
+	BackendMustHaveCondition(t, c, timeoutConfig, controllerName, backendNN, gwNN, metav1.Condition{
 		Type:   string(xv1alpha1.BackendConditionAccepted),
 		Status: metav1.ConditionTrue,
 		Reason: string(xv1alpha1.BackendReasonAccepted),
 	})
-	XBackendMustHaveCondition(t, c, timeoutConfig, controllerName, backendNN, gwNN, metav1.Condition{
+	BackendMustHaveCondition(t, c, timeoutConfig, controllerName, backendNN, gwNN, metav1.Condition{
 		Type:   string(xv1alpha1.BackendConditionResolvedRefs),
 		Status: metav1.ConditionTrue,
 		Reason: string(xv1alpha1.BackendReasonResolvedRefs),
 	})
 }
 
-// XBackendMustNotHaveAncestor waits until the specified XBackend has no
+// BackendMustNotHaveAncestor waits until the specified Backend has no
 // non-stale status ancestor entry matching the given controller and Gateway.
-func XBackendMustNotHaveAncestor(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN, gwNN types.NamespacedName) {
+func BackendMustNotHaveAncestor(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN, gwNN types.NamespacedName) {
 	t.Helper()
 
 	waitErr := wait.PollUntilContextTimeout(t.Context(), timeoutConfig.DefaultPollInterval, timeoutConfig.HTTPRouteMustNotHaveParents, true, func(ctx context.Context) (bool, error) {
 		backend := &xv1alpha1.XBackend{}
 		if err := c.Get(ctx, backendNN, backend); err != nil {
-			tlog.Logf(t, "error fetching XBackend %v: %v", backendNN, err)
+			tlog.Logf(t, "error fetching Backend %v: %v", backendNN, err)
 			return false, nil
 		}
 
@@ -1770,7 +1770,7 @@ func XBackendMustNotHaveAncestor(t *testing.T, c client.Client, timeoutConfig co
 
 			if string(ancestor.ControllerName) == controllerName &&
 				ancestorRefMatchesGateway(ancestor.AncestorRef, backendNN.Namespace, gwNN) {
-				tlog.Logf(t, "XBackend %s still has ancestor %v (controller=%v)", backendNN, parentRefToString(ancestor.AncestorRef), ancestor.ControllerName)
+				tlog.Logf(t, "Backend %s still has ancestor %v (controller=%v)", backendNN, parentRefToString(ancestor.AncestorRef), ancestor.ControllerName)
 				return false, nil
 			}
 		}
@@ -1778,7 +1778,7 @@ func XBackendMustNotHaveAncestor(t *testing.T, c client.Client, timeoutConfig co
 		return true, nil
 	})
 
-	require.NoErrorf(t, waitErr, "error waiting for XBackend %v to remove ancestor %v", backendNN, gwNN)
+	require.NoErrorf(t, waitErr, "error waiting for Backend %v to remove ancestor %v", backendNN, gwNN)
 }
 
 // GetConfigMapData fetches the named ConfigMap

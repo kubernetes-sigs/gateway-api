@@ -28,35 +28,35 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, XBackendEndpointSelectorHTTPRoute)
+	ConformanceTests = append(ConformanceTests, BackendEndpointSelectorHTTPRoute)
 }
 
-var XBackendEndpointSelectorHTTPRoute = confsuite.ConformanceTest{
-	ShortName:   "XBackendEndpointSelectorHTTPRoute",
-	Description: "An HTTPRoute referencing an EndpointSelector XBackend routes traffic directly to selected Service-less pods",
+var BackendEndpointSelectorHTTPRoute = confsuite.ConformanceTest{
+	ShortName:   "BackendEndpointSelectorHTTPRoute",
+	Description: "An HTTPRoute referencing an EndpointSelector Backend routes traffic directly to selected Service-less pods",
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportHTTPRoute,
 		features.SupportBackend,
 	},
-	Manifests: []string{"tests/xbackend-endpoint-selector-httproute.yaml"},
+	Manifests: []string{"tests/backend-endpoint-selector-httproute.yaml"},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		ns := confsuite.InfrastructureNamespace
-		routeNN := types.NamespacedName{Name: "xbackend-endpoint-selector-httproute", Namespace: ns}
+		routeNN := types.NamespacedName{Name: "backend-endpoint-selector-httproute", Namespace: ns}
 		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
-		backendNN := types.NamespacedName{Name: "xbackend-http", Namespace: ns}
+		backendNN := types.NamespacedName{Name: "backend-http", Namespace: ns}
 
 		kubernetes.NamespacesMustBeReady(t, suite.Client, suite.TimeoutConfig, []string{ns})
 
 		gwAddr := kubernetes.GatewayAndHTTPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
+		kubernetes.BackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
 
-		t.Run("HTTP request should reach EndpointSelector XBackend pods", func(t *testing.T) {
+		t.Run("HTTP request should reach EndpointSelector Backend pods", func(t *testing.T) {
 			http.MakeRequestAndExpectEventuallyConsistentResponse(t, suite.RoundTripper, suite.TimeoutConfig, gwAddr, http.ExpectedResponse{
-				Request:   http.Request{Path: "/xbackend-http"},
+				Request:   http.Request{Path: "/backend-http"},
 				Response:  http.Response{StatusCode: 200},
-				Backend:   "xbackend-http-echo",
+				Backend:   "backend-http-echo",
 				Namespace: ns,
 			})
 		})

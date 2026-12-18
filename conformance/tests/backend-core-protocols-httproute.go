@@ -28,21 +28,21 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, XBackendCoreProtocolsHTTPRoute)
+	ConformanceTests = append(ConformanceTests, BackendCoreProtocolsHTTPRoute)
 }
 
-var XBackendCoreProtocolsHTTPRoute = confsuite.ConformanceTest{
-	ShortName:   "XBackendCoreProtocolsHTTPRoute",
-	Description: "An HTTPRoute referencing EndpointSelector XBackends with core protocols (omitted, HTTP, HTTP11, H2C) routes traffic using the configured backend protocol",
+var BackendCoreProtocolsHTTPRoute = confsuite.ConformanceTest{
+	ShortName:   "BackendCoreProtocolsHTTPRoute",
+	Description: "An HTTPRoute referencing EndpointSelector Backends with core protocols (omitted, HTTP, HTTP11, H2C) routes traffic using the configured backend protocol",
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportHTTPRoute,
 		features.SupportBackend,
 	},
-	Manifests: []string{"tests/xbackend-core-protocols-httproute.yaml"},
+	Manifests: []string{"tests/backend-core-protocols-httproute.yaml"},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		ns := confsuite.InfrastructureNamespace
-		routeNN := types.NamespacedName{Name: "xbackend-core-protocols-httproute", Namespace: ns}
+		routeNN := types.NamespacedName{Name: "backend-core-protocols-httproute", Namespace: ns}
 		gwNN := types.NamespacedName{Name: "same-namespace", Namespace: ns}
 
 		testCases := []struct {
@@ -52,20 +52,20 @@ var XBackendCoreProtocolsHTTPRoute = confsuite.ConformanceTest{
 		}{
 			{
 				name:        "protocol omitted defaults to HTTP",
-				backendName: "xbackend-proto-default",
+				backendName: "backend-proto-default",
 			},
 			{
 				name:        "protocol HTTP",
-				backendName: "xbackend-proto-http",
+				backendName: "backend-proto-http",
 			},
 			{
 				name:                "protocol HTTP11 reaches backend over HTTP/1.1",
-				backendName:         "xbackend-proto-http11",
+				backendName:         "backend-proto-http11",
 				wantBackendProtocol: "HTTP/1.1",
 			},
 			{
 				name:                "protocol H2C reaches backend over HTTP/2.0",
-				backendName:         "xbackend-proto-h2c",
+				backendName:         "backend-proto-h2c",
 				wantBackendProtocol: "HTTP/2.0",
 			},
 		}
@@ -77,7 +77,7 @@ var XBackendCoreProtocolsHTTPRoute = confsuite.ConformanceTest{
 
 		for _, tc := range testCases {
 			backendNN := types.NamespacedName{Name: tc.backendName, Namespace: ns}
-			kubernetes.XBackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
+			kubernetes.BackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
 		}
 
 		for _, tc := range testCases {

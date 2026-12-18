@@ -29,44 +29,44 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, XBackendEndpointSelectorTLSRoute)
+	ConformanceTests = append(ConformanceTests, BackendEndpointSelectorTLSRouteTerminate)
 }
 
-var XBackendEndpointSelectorTLSRoute = confsuite.ConformanceTest{
-	ShortName:   "XBackendEndpointSelectorTLSRoute",
-	Description: "A TLSRoute in Passthrough mode referencing an EndpointSelector XBackend passes TLS traffic through to selected Service-less pods",
+var BackendEndpointSelectorTLSRouteTerminate = confsuite.ConformanceTest{
+	ShortName:   "BackendEndpointSelectorTLSRouteTerminate",
+	Description: "A TLSRoute in Terminate mode referencing an EndpointSelector Backend with omitted spec.protocol terminates TLS at the Gateway and routes plaintext TCP to the selected pod port",
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportTLSRoute,
+		features.SupportTLSRouteModeTerminate,
 		features.SupportBackend,
 	},
-	Manifests: []string{"tests/xbackend-endpoint-selector-tlsroute.yaml"},
+	Manifests: []string{"tests/backend-endpoint-selector-tlsroute-terminate.yaml"},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		ns := confsuite.InfrastructureNamespace
-		gwNN := types.NamespacedName{Name: "xbackend-tls-passthrough-gateway", Namespace: ns}
-		routeNN := types.NamespacedName{Name: "xbackend-endpoint-selector-tlsroute", Namespace: ns}
-		backendNN := types.NamespacedName{Name: "xbackend-tls-passthrough", Namespace: ns}
+		gwNN := types.NamespacedName{Name: "backend-tls-terminate-gateway", Namespace: ns}
+		routeNN := types.NamespacedName{Name: "backend-endpoint-selector-tlsroute-terminate", Namespace: ns}
+		backendNN := types.NamespacedName{Name: "backend-tls-terminate", Namespace: ns}
 		caCertNN := types.NamespacedName{Name: "tls-checks-ca-certificate", Namespace: ns}
 
 		kubernetes.NamespacesMustBeReady(t, suite.Client, suite.TimeoutConfig, []string{ns})
 
-		gwAddr, hostnames := kubernetes.GatewayAndTLSRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN, "tls-passthrough"), routeNN)
+		gwAddr, hostnames := kubernetes.GatewayAndTLSRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN, "tls-terminate"), routeNN)
 		require.Len(t, hostnames, 1, "expected exactly 1 hostname on TLSRoute")
 		serverStr := string(hostnames[0])
 
 		kubernetes.TLSRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
+		kubernetes.BackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
 
 		caConfigMap, err := kubernetes.GetConfigMapData(suite.Client, suite.TimeoutConfig, caCertNN)
 		require.NoErrorf(t, err, "unexpected error finding TLS CA ConfigMap %s", caCertNN)
 		require.Containsf(t, caConfigMap, "ca.crt", "ca.crt not found in ConfigMap %s", caCertNN)
 
-		t.Run("TLS passthrough request should reach EndpointSelector XBackend pods", func(t *testing.T) {
+		t.Run("Terminated TLS request should reach EndpointSelector Backend pods over plaintext TCP", func(t *testing.T) {
 			tcp.MakeTCPRequestAndExpectEventuallyValidResponse(t, suite.TimeoutConfig, gwAddr, []byte(caConfigMap["ca.crt"]), serverStr, true, tcp.ExpectedResponse{
-				BackendIsTLS: true,
-				Backend:      "xbackend-tls-passthrough-echo",
+				BackendIsTLS: false,
+				Backend:      "backend-tls-terminate-echo",
 				Namespace:    ns,
-				Hostname:     serverStr,
 			})
 		})
 	},

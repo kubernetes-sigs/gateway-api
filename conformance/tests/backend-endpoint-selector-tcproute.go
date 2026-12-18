@@ -28,34 +28,34 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, XBackendEndpointSelectorTCPRoute)
+	ConformanceTests = append(ConformanceTests, BackendEndpointSelectorTCPRoute)
 }
 
-var XBackendEndpointSelectorTCPRoute = confsuite.ConformanceTest{
-	ShortName:   "XBackendEndpointSelectorTCPRoute",
-	Description: "A TCPRoute referencing an EndpointSelector XBackend with omitted protocol routes TCP traffic to selected Service-less pods",
+var BackendEndpointSelectorTCPRoute = confsuite.ConformanceTest{
+	ShortName:   "BackendEndpointSelectorTCPRoute",
+	Description: "A TCPRoute referencing an EndpointSelector Backend with omitted protocol routes TCP traffic to selected Service-less pods",
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportTCPRoute,
 		features.SupportBackend,
 	},
-	Manifests: []string{"tests/xbackend-endpoint-selector-tcproute.yaml"},
+	Manifests: []string{"tests/backend-endpoint-selector-tcproute.yaml"},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		ns := confsuite.InfrastructureNamespace
-		gwNN := types.NamespacedName{Name: "xbackend-tcp-gateway", Namespace: ns}
-		routeNN := types.NamespacedName{Name: "xbackend-endpoint-selector-tcproute", Namespace: ns}
-		backendNN := types.NamespacedName{Name: "xbackend-tcp", Namespace: ns}
+		gwNN := types.NamespacedName{Name: "backend-tcp-gateway", Namespace: ns}
+		routeNN := types.NamespacedName{Name: "backend-endpoint-selector-tcproute", Namespace: ns}
+		backendNN := types.NamespacedName{Name: "backend-tcp", Namespace: ns}
 
 		kubernetes.NamespacesMustBeReady(t, suite.Client, suite.TimeoutConfig, []string{ns})
 
 		gwAddr := kubernetes.GatewayAndTCPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN, "tcp"), routeNN)
 		kubernetes.TCPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
+		kubernetes.BackendMustHaveAcceptedAndResolvedRefs(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN, gwNN)
 
-		t.Run("TCP request should reach EndpointSelector XBackend pods", func(t *testing.T) {
+		t.Run("TCP request should reach EndpointSelector Backend pods", func(t *testing.T) {
 			tcp.MakeTCPRequestAndExpectEventuallyValidResponse(t, suite.TimeoutConfig, gwAddr, nil, "", false, tcp.ExpectedResponse{
 				BackendIsTLS: false,
-				Backend:      "xbackend-tcp-echo",
+				Backend:      "backend-tcp-echo",
 				Namespace:    ns,
 			})
 		})

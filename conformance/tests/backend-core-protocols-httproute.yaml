@@ -1,21 +1,21 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: xbackend-proto-default-echo
+  name: backend-proto-default-echo
   namespace: gateway-conformance-infra
   labels:
-    app: xbackend-core-proto-echo
+    app: backend-core-proto-echo
     protocol: default
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: xbackend-core-proto-echo
+      app: backend-core-proto-echo
       protocol: default
   template:
     metadata:
       labels:
-        app: xbackend-core-proto-echo
+        app: backend-core-proto-echo
         protocol: default
     spec:
       containers:
@@ -37,21 +37,21 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: xbackend-proto-http-echo
+  name: backend-proto-http-echo
   namespace: gateway-conformance-infra
   labels:
-    app: xbackend-core-proto-echo
+    app: backend-core-proto-echo
     protocol: http
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: xbackend-core-proto-echo
+      app: backend-core-proto-echo
       protocol: http
   template:
     metadata:
       labels:
-        app: xbackend-core-proto-echo
+        app: backend-core-proto-echo
         protocol: http
     spec:
       containers:
@@ -73,21 +73,21 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: xbackend-proto-http11-echo
+  name: backend-proto-http11-echo
   namespace: gateway-conformance-infra
   labels:
-    app: xbackend-core-proto-echo
+    app: backend-core-proto-echo
     protocol: http11
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: xbackend-core-proto-echo
+      app: backend-core-proto-echo
       protocol: http11
   template:
     metadata:
       labels:
-        app: xbackend-core-proto-echo
+        app: backend-core-proto-echo
         protocol: http11
     spec:
       containers:
@@ -109,21 +109,21 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: xbackend-proto-h2c-echo
+  name: backend-proto-h2c-echo
   namespace: gateway-conformance-infra
   labels:
-    app: xbackend-core-proto-echo
+    app: backend-core-proto-echo
     protocol: h2c
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: xbackend-core-proto-echo
+      app: backend-core-proto-echo
       protocol: h2c
   template:
     metadata:
       labels:
-        app: xbackend-core-proto-echo
+        app: backend-core-proto-echo
         protocol: h2c
     spec:
       containers:
@@ -145,7 +145,7 @@ spec:
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
-  name: xbackend-proto-default
+  name: backend-proto-default
   namespace: gateway-conformance-infra
 spec:
   type: EndpointSelector
@@ -153,13 +153,13 @@ spec:
     number: 3000
   endpointSelector:
     matchLabels:
-      app: xbackend-core-proto-echo
+      app: backend-core-proto-echo
       protocol: default
 ---
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
-  name: xbackend-proto-http
+  name: backend-proto-http
   namespace: gateway-conformance-infra
 spec:
   type: EndpointSelector
@@ -168,13 +168,13 @@ spec:
     number: 3000
   endpointSelector:
     matchLabels:
-      app: xbackend-core-proto-echo
+      app: backend-core-proto-echo
       protocol: http
 ---
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
-  name: xbackend-proto-http11
+  name: backend-proto-http11
   namespace: gateway-conformance-infra
 spec:
   type: EndpointSelector
@@ -183,13 +183,13 @@ spec:
     number: 3000
   endpointSelector:
     matchLabels:
-      app: xbackend-core-proto-echo
+      app: backend-core-proto-echo
       protocol: http11
 ---
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
-  name: xbackend-proto-h2c
+  name: backend-proto-h2c
   namespace: gateway-conformance-infra
 spec:
   type: EndpointSelector
@@ -198,13 +198,13 @@ spec:
     number: 3001
   endpointSelector:
     matchLabels:
-      app: xbackend-core-proto-echo
+      app: backend-core-proto-echo
       protocol: h2c
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: xbackend-core-protocols-httproute
+  name: backend-core-protocols-httproute
   namespace: gateway-conformance-infra
 spec:
   parentRefs:
@@ -213,32 +213,32 @@ spec:
     - matches:
         - path:
             type: PathPrefix
-            value: /xbackend-proto-default
+            value: /backend-proto-default
       backendRefs:
         - group: gateway.networking.x-k8s.io
           kind: XBackend
-          name: xbackend-proto-default
+          name: backend-proto-default
     - matches:
         - path:
             type: PathPrefix
-            value: /xbackend-proto-http
+            value: /backend-proto-http
       backendRefs:
         - group: gateway.networking.x-k8s.io
           kind: XBackend
-          name: xbackend-proto-http
+          name: backend-proto-http
     - matches:
         - path:
             type: PathPrefix
-            value: /xbackend-proto-http11
+            value: /backend-proto-http11
       backendRefs:
         - group: gateway.networking.x-k8s.io
           kind: XBackend
-          name: xbackend-proto-http11
+          name: backend-proto-http11
     - matches:
         - path:
             type: PathPrefix
-            value: /xbackend-proto-h2c
+            value: /backend-proto-h2c
       backendRefs:
         - group: gateway.networking.x-k8s.io
           kind: XBackend
-          name: xbackend-proto-h2c
+          name: backend-proto-h2c
