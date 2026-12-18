@@ -185,6 +185,16 @@ By default, a `Service` attachment applies to all ports in the service. Users ma
 If `port` is set, the implementation MUST associate the route only with that port.
 If `port` is not set, the implementation MUST associate the route with all ports defined in the Service.
 
+The parent Service port and the backend Service port are independent and may
+differ. The `parentRef.port` field selects the port of the parent Service to
+which the route applies. Each `backendRef.port` selects the destination port
+of its backend Service. Both fields refer to Service port numbers
+(`spec.ports[].port`), not target ports (`spec.ports[].targetPort`).
+
+For example, the HTTPRoute in the
+[MeshHTTPRouteSimpleSameNamespace manifest](https://github.com/kubernetes-sigs/gateway-api/blob/main/conformance/tests/mesh/httproute-simple-same-namespace.yaml)
+forwards requests for `echo:80` to `echo-v1:8080` in the same namespace.
+
 ### `hostnames` field
 
 GAMMA implementations SHOULD NOT infer any functionality from the `hostnames` field on `xRoute`s (currently, `TLSRoute`, `HTTPRoute`, and `GRPCRoute` have this field) due to current under-specification and reserved potential for future usage or API changes.
