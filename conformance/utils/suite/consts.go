@@ -31,12 +31,21 @@ const (
 	// InfrastructureGatewayName is the default Gateway name in the infra namespace
 	InfrastructureGatewayName = "gateway-conformance-infra-test"
 
+	// SameNamespaceGatewayName is the name of the Gateway that accepts routes
+	// from the same namespace, used throughout the conformance test suite.
+	SameNamespaceGatewayName = "same-namespace"
+
 	// InfraBackendServiceNameV1 is the name of the v1 infra backend service
 	InfraBackendServiceNameV1 = "infra-backend-v1"
 	// InfraBackendServiceNameV2 is the name of the v2 infra backend service
 	InfraBackendServiceNameV2 = "infra-backend-v2"
 	// InfraBackendServiceNameV3 is the name of the v3 infra backend service
 	InfraBackendServiceNameV3 = "infra-backend-v3"
+
+	// GRPCInfraBackendServiceNameV1 is the name of the v1 gRPC infra backend service
+	GRPCInfraBackendServiceNameV1 = "grpc-infra-backend-v1"
+	// GRPCInfraBackendServiceNameV2 is the name of the v2 gRPC infra backend service
+	GRPCInfraBackendServiceNameV2 = "grpc-infra-backend-v2"
 
 	// undefinedKeyword is set in the ConformanceReport "GatewayAPIVersion" and
 	// "GatewayAPIChannel" fields in case it's not possible to figure out the actual
