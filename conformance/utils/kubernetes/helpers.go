@@ -1740,12 +1740,12 @@ func InstallGatewayV1(scheme *runtime.Scheme) error {
 	return gatewayv1.Install(scheme)
 }
 
-// XBackendMustBeAccepted waits until the specified XBackend
+// BackendMustBeAccepted waits until the specified XBackend
 // (gateway.networking.x-k8s.io/v1alpha1) has an Accepted=True condition written
 // by controllerName in at least one entry of status.ancestors whose
 // observedGeneration matches the resource's current metadata.generation.
 // It halts the test if the timeout is exceeded.
-func XBackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN types.NamespacedName) {
+func BackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN types.NamespacedName) {
 	t.Helper()
 
 	u := &unstructured.Unstructured{}
@@ -1769,7 +1769,7 @@ func XBackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.
 
 	waitErr := wait.PollUntilContextTimeout(context.Background(), timeoutConfig.DefaultPollInterval, timeoutConfig.GWCMustBeAccepted, true, func(ctx context.Context) (bool, error) {
 		if err := c.Get(ctx, backendNN, u); err != nil {
-			tlog.Logf(t, "error fetching XBackend %s: %v", backendNN, err)
+			tlog.Logf(t, "error fetching Backend %s: %v", backendNN, err)
 			return false, nil
 		}
 
@@ -1785,7 +1785,7 @@ func XBackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.
 			return false, err
 		}
 		if !found {
-			tlog.Logf(t, "XBackend %s has no status.ancestors yet", backendNN)
+			tlog.Logf(t, "Backend %s has no status.ancestors yet", backendNN)
 			return false, nil
 		}
 
@@ -1812,15 +1812,15 @@ func XBackendMustBeAccepted(t *testing.T, c client.Client, timeoutConfig config.
 					continue
 				}
 				if condMap["type"] == "Accepted" && condMap["status"] == "True" {
-					tlog.Logf(t, "XBackend %s is Accepted by %s (generation=%d)", backendNN, controllerName, generation)
+					tlog.Logf(t, "Backend %s is Accepted by %s (generation=%d)", backendNN, controllerName, generation)
 					return true, nil
 				}
 			}
 		}
 
-		tlog.Logf(t, "XBackend %s not yet Accepted by %s: %d ancestor(s) in status",
+		tlog.Logf(t, "Backend %s not yet Accepted by %s: %d ancestor(s) in status",
 			backendNN, controllerName, len(ancestors))
 		return false, nil
 	})
-	require.NoErrorf(t, waitErr, "error waiting for XBackend %s to be Accepted by %s", backendNN, controllerName)
+	require.NoErrorf(t, waitErr, "error waiting for Backend %s to be Accepted by %s", backendNN, controllerName)
 }

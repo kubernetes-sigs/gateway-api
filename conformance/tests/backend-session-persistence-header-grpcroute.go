@@ -35,13 +35,13 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, XBackendSessionPersistenceHeaderGRPCRoute)
+	ConformanceTests = append(ConformanceTests, BackendSessionPersistenceHeaderGRPCRoute)
 }
 
-var XBackendSessionPersistenceHeaderGRPCRoute = confsuite.ConformanceTest{
-	ShortName:   "XBackendSessionPersistenceHeaderGRPCRoute",
-	Description: "A GRPCRoute referencing an XBackend with header-based session persistence injects a session identity header and routes all subsequent requests carrying that header to the same backend pod",
-	Manifests:   []string{"tests/xbackend-session-persistence-header-grpcroute.yaml"},
+var BackendSessionPersistenceHeaderGRPCRoute = confsuite.ConformanceTest{
+	ShortName:   "BackendSessionPersistenceHeaderGRPCRoute",
+	Description: "A GRPCRoute referencing a Backend with header-based session persistence injects a session identity header and routes all subsequent requests carrying that header to the same backend pod",
+	Manifests:   []string{"tests/backend-session-persistence-header-grpcroute.yaml"},
 	Provisional: true,
 	Features: []features.FeatureName{
 		features.SupportGateway,
@@ -52,14 +52,14 @@ var XBackendSessionPersistenceHeaderGRPCRoute = confsuite.ConformanceTest{
 	},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		ns := confsuite.InfrastructureNamespace
-		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-header-grpc", Namespace: ns}
-		backendNN := types.NamespacedName{Name: "xbackend-session-persistence-header-grpc", Namespace: ns}
+		routeNN := types.NamespacedName{Name: "backend-session-persistence-header-grpc", Namespace: ns}
+		backendNN := types.NamespacedName{Name: "backend-session-persistence-header-grpc", Namespace: ns}
 		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), &v1.GRPCRoute{}, true, routeNN)
 		kubernetes.GRPCRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
+		kubernetes.BackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
 
-		const testID = "xbackend-sp-header-grpc"
+		const testID = "backend-sp-header-grpc"
 		baseReq := grpc.ExpectedResponse{
 			EchoRequest:     &pb.EchoRequest{},
 			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": testID}},

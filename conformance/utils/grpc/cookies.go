@@ -79,7 +79,7 @@ func AwaitGRPCResponseCookies(t *testing.T, suiteClient Client, timeoutConfig co
 }
 
 // AwaitGRPCResponseCookie is a convenience wrapper around AwaitGRPCResponseCookies
-// for callers that use a known cookie name configured via cookie.name on the XBackend.
+// for callers that use a known cookie name configured via cookie.name on the Backend.
 func AwaitGRPCResponseCookie(t *testing.T, suiteClient Client, timeoutConfig config.TimeoutConfig, gwAddr string, req ExpectedResponse, requestTimeout time.Duration, name string) (*nethttp.Cookie, string) {
 	t.Helper()
 	cookies, pod := AwaitGRPCResponseCookies(t, suiteClient, timeoutConfig, gwAddr, req, requestTimeout)

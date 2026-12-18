@@ -30,16 +30,18 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, XBackendSessionPersistenceCookiePathGRPCRoute)
+	ConformanceTests = append(ConformanceTests, BackendSessionPersistenceCookiePathGRPCRoute)
 }
 
-// expectedGRPCCookiePath matches the cookie.path configured in the gRPC manifest.
-const expectedGRPCCookiePath = "/xbackend-session-persistence-cookie-path-grpc"
+// expectedGRPCCookiePath is the gRPC service path prefix used as the cookie path.
+// It must match the actual HTTP/2 request path
+// so that server-side cookie-path validation is honored.
+const expectedGRPCCookiePath = "/gateway_api_conformance.echo_basic.grpcecho.GrpcEcho"
 
-var XBackendSessionPersistenceCookiePathGRPCRoute = confsuite.ConformanceTest{
-	ShortName:   "XBackendSessionPersistenceCookiePathGRPCRoute",
-	Description: "A GRPCRoute referencing an XBackend with a configurable cookie Path sets the Path attribute on the set-cookie header to the configured value",
-	Manifests:   []string{"tests/xbackend-session-persistence-cookie-path-grpcroute.yaml"},
+var BackendSessionPersistenceCookiePathGRPCRoute = confsuite.ConformanceTest{
+	ShortName:   "BackendSessionPersistenceCookiePathGRPCRoute",
+	Description: "A GRPCRoute referencing a Backend with a configurable cookie Path sets the Path attribute on the set-cookie header to the configured value",
+	Manifests:   []string{"tests/backend-session-persistence-cookie-path-grpcroute.yaml"},
 	Provisional: true,
 	Features: []features.FeatureName{
 		features.SupportGateway,
@@ -51,16 +53,16 @@ var XBackendSessionPersistenceCookiePathGRPCRoute = confsuite.ConformanceTest{
 	},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		ns := confsuite.InfrastructureNamespace
-		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-path-grpc", Namespace: ns}
-		backendNN := types.NamespacedName{Name: "xbackend-session-persistence-cookie-path-grpc", Namespace: ns}
+		routeNN := types.NamespacedName{Name: "backend-session-persistence-cookie-path-grpc", Namespace: ns}
+		backendNN := types.NamespacedName{Name: "backend-session-persistence-cookie-path-grpc", Namespace: ns}
 		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), &v1.GRPCRoute{}, true, routeNN)
 		kubernetes.GRPCRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
+		kubernetes.BackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendNN)
 
 		req := grpc.ExpectedResponse{
 			EchoRequest:     &pb.EchoRequest{},
-			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": "xbackend-sp-cookie-path-grpc"}},
+			RequestMetadata: &grpc.RequestMetadata{Metadata: map[string]string{"x-conformance-test": "backend-sp-cookie-path-grpc"}},
 		}
 
 		cookie, _ := grpc.MustFindStickyGRPCCookie(t, suite.GRPCClient, suite.TimeoutConfig, gwAddr, req, suite.TimeoutConfig.RequestTimeout, 20)

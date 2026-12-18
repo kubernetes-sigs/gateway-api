@@ -1,7 +1,7 @@
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
-  name: xbackend-session-persistence-cookie-permanent-grpc
+  name: backend-session-persistence-cookie
   namespace: gateway-conformance-infra
 spec:
   type: EndpointSelector
@@ -9,28 +9,25 @@ spec:
     number: 3000
   endpointSelector:
     matchLabels:
-      app: grpc-infra-backend-v1
-  protocol: GRPC
+      app: infra-backend-v1
   sessionPersistence:
     type: Cookie
-    absoluteTimeout: 5m
-    cookie:
-      lifetimeType: Permanent
+    cookie: {}
 ---
 apiVersion: gateway.networking.k8s.io/v1
-kind: GRPCRoute
+kind: HTTPRoute
 metadata:
-  name: xbackend-session-persistence-cookie-permanent-grpc
+  name: backend-session-persistence-cookie
   namespace: gateway-conformance-infra
 spec:
   parentRefs:
   - name: same-namespace
   rules:
   - matches:
-    - headers:
-      - name: x-conformance-test
-        value: xbackend-sp-cookie-permanent-grpc
+    - path:
+        type: PathPrefix
+        value: /backend-session-persistence-cookie
     backendRefs:
     - group: gateway.networking.x-k8s.io
       kind: XBackend
-      name: xbackend-session-persistence-cookie-permanent-grpc
+      name: backend-session-persistence-cookie

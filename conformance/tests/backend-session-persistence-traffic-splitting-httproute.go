@@ -36,13 +36,13 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, XBackendSessionPersistenceTrafficSplittingHTTPRoute)
+	ConformanceTests = append(ConformanceTests, BackendSessionPersistenceTrafficSplittingHTTPRoute)
 }
 
-var XBackendSessionPersistenceTrafficSplittingHTTPRoute = confsuite.ConformanceTest{
-	ShortName:   "XBackendSessionPersistenceTrafficSplittingHTTPRoute",
-	Description: "An HTTPRoute with two weighted XBackends (70/30) maintains the weight distribution even when requests carry session cookies; session persistence then pins each session to a specific endpoint within its own backend without overriding traffic splitting",
-	Manifests:   []string{"tests/xbackend-session-persistence-traffic-splitting-httproute.yaml"},
+var BackendSessionPersistenceTrafficSplittingHTTPRoute = confsuite.ConformanceTest{
+	ShortName:   "BackendSessionPersistenceTrafficSplittingHTTPRoute",
+	Description: "An HTTPRoute with two weighted Backends (70/30) maintains the weight distribution even when requests carry session cookies; session persistence then pins each session to a specific endpoint within its own backend without overriding traffic splitting",
+	Manifests:   []string{"tests/backend-session-persistence-traffic-splitting-httproute.yaml"},
 	Provisional: true,
 	Features: []features.FeatureName{
 		features.SupportGateway,
@@ -52,14 +52,14 @@ var XBackendSessionPersistenceTrafficSplittingHTTPRoute = confsuite.ConformanceT
 	},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		ns := confsuite.InfrastructureNamespace
-		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-traffic-split", Namespace: ns}
-		backendV1NN := types.NamespacedName{Name: "xbackend-session-persistence-traffic-split-v1", Namespace: ns}
-		backendV2NN := types.NamespacedName{Name: "xbackend-session-persistence-traffic-split-v2", Namespace: ns}
+		routeNN := types.NamespacedName{Name: "backend-session-persistence-traffic-split", Namespace: ns}
+		backendV1NN := types.NamespacedName{Name: "backend-session-persistence-traffic-split-v1", Namespace: ns}
+		backendV2NN := types.NamespacedName{Name: "backend-session-persistence-traffic-split-v2", Namespace: ns}
 		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndHTTPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 		kubernetes.HTTPRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendV1NN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendV2NN)
+		kubernetes.BackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendV1NN)
+		kubernetes.BackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendV2NN)
 
 		cookielessReq := roundtripper.Request{
 			T:      t,
@@ -67,7 +67,7 @@ var XBackendSessionPersistenceTrafficSplittingHTTPRoute = confsuite.ConformanceT
 			URL: url.URL{
 				Scheme: "http",
 				Host:   httputils.CalculateHost(t, gwAddr, "http"),
-				Path:   "/xbackend-session-persistence-traffic-split",
+				Path:   "/backend-session-persistence-traffic-split",
 			},
 			Headers: map[string][]string{},
 		}
@@ -138,7 +138,7 @@ var XBackendSessionPersistenceTrafficSplittingHTTPRoute = confsuite.ConformanceT
 			URL: url.URL{
 				Scheme: "http",
 				Host:   httputils.CalculateHost(t, gwAddr, "http"),
-				Path:   "/xbackend-session-persistence-traffic-split",
+				Path:   "/backend-session-persistence-traffic-split",
 			},
 			Headers: map[string][]string{
 				"Cookie": {bothCookies},

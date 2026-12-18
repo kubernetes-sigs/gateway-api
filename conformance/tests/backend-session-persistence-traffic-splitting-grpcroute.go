@@ -39,13 +39,13 @@ import (
 )
 
 func init() {
-	ConformanceTests = append(ConformanceTests, XBackendSessionPersistenceTrafficSplittingGRPCRoute)
+	ConformanceTests = append(ConformanceTests, BackendSessionPersistenceTrafficSplittingGRPCRoute)
 }
 
-var XBackendSessionPersistenceTrafficSplittingGRPCRoute = confsuite.ConformanceTest{
-	ShortName:   "XBackendSessionPersistenceTrafficSplittingGRPCRoute",
-	Description: "A GRPCRoute with two weighted XBackends (70/30) maintains the weight distribution even when requests carry session cookies; session persistence then pins each session to a specific endpoint within its own backend without overriding traffic splitting",
-	Manifests:   []string{"tests/xbackend-session-persistence-traffic-splitting-grpcroute.yaml"},
+var BackendSessionPersistenceTrafficSplittingGRPCRoute = confsuite.ConformanceTest{
+	ShortName:   "BackendSessionPersistenceTrafficSplittingGRPCRoute",
+	Description: "A GRPCRoute with two weighted Backends (70/30) maintains the weight distribution even when requests carry session cookies; session persistence then pins each session to a specific endpoint within its own backend without overriding traffic splitting",
+	Manifests:   []string{"tests/backend-session-persistence-traffic-splitting-grpcroute.yaml"},
 	Provisional: true,
 	Features: []features.FeatureName{
 		features.SupportGateway,
@@ -56,16 +56,16 @@ var XBackendSessionPersistenceTrafficSplittingGRPCRoute = confsuite.ConformanceT
 	},
 	Test: func(t *testing.T, suite *confsuite.ConformanceTestSuite) {
 		ns := confsuite.InfrastructureNamespace
-		routeNN := types.NamespacedName{Name: "xbackend-session-persistence-traffic-split-grpc", Namespace: ns}
-		backendV1NN := types.NamespacedName{Name: "xbackend-session-persistence-traffic-split-grpc-v1", Namespace: ns}
-		backendV2NN := types.NamespacedName{Name: "xbackend-session-persistence-traffic-split-grpc-v2", Namespace: ns}
+		routeNN := types.NamespacedName{Name: "backend-session-persistence-traffic-split-grpc", Namespace: ns}
+		backendV1NN := types.NamespacedName{Name: "backend-session-persistence-traffic-split-grpc-v1", Namespace: ns}
+		backendV2NN := types.NamespacedName{Name: "backend-session-persistence-traffic-split-grpc-v2", Namespace: ns}
 		gwNN := types.NamespacedName{Name: confsuite.SameNamespaceGatewayName, Namespace: ns}
 		gwAddr := kubernetes.GatewayAndRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), &v1.GRPCRoute{}, true, routeNN)
 		kubernetes.GRPCRouteMustHaveResolvedRefsConditionsTrue(t, suite.Client, suite.TimeoutConfig, routeNN, gwNN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendV1NN)
-		kubernetes.XBackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendV2NN)
+		kubernetes.BackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendV1NN)
+		kubernetes.BackendMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, backendV2NN)
 
-		const testID = "xbackend-sp-traffic-split-grpc"
+		const testID = "backend-sp-traffic-split-grpc"
 
 		cookielessReq := grpc.ExpectedResponse{
 			EchoRequest: &pb.EchoRequest{},
