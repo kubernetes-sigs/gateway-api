@@ -17,17 +17,20 @@ limitations under the License.
 package main
 
 import (
+	"bytes"
 	"flag"
 	"fmt"
 	"log"
 	"os"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
 	apiext "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-tools/pkg/crd"
 	crdmarkers "sigs.k8s.io/controller-tools/pkg/crd/markers"
 	"sigs.k8s.io/controller-tools/pkg/loader"
@@ -62,6 +65,14 @@ var standardKinds = map[string]bool{
 	"TCPRoute":         true,
 	"TLSRoute":         true,
 	"UDPRoute":         true,
+	"InferencePool":    true,
+}
+
+// aiGroups lists API groups distributed via the opt-in per-channel AI overlays
+// (*-with-ai) rather than the default standard/experimental bundles.
+var aiGroups = map[string]bool{
+	"inference.networking.k8s.io":  true,
+	"ai.gateway.networking.k8s.io": true,
 }
 
 // This generation code is largely copied from
@@ -90,6 +101,7 @@ func main() {
 		"sigs.k8s.io/gateway-api/apis/v1beta1",
 		"sigs.k8s.io/gateway-api/apis/v1",
 		"sigs.k8s.io/gateway-api/apisx/v1alpha1",
+		"sigs.k8s.io/gateway-api/apis/ai/inference/v1",
 	)
 	if err != nil {
 		log.Fatalf("failed to load package roots: %s", err)
@@ -126,58 +138,16 @@ func main() {
 	}
 
 	for _, channel := range channels {
-		parser = newParser()
-		if err := applyGatewayTypeValidations(parser, channel); err != nil {
-			log.Fatalf("failed to apply Gateway validation markers: %s", err)
+		baseCRDs := generateChannelCRDs(newParser(), kubeKinds, channel, false, bundleVersion)
+		if err := writeCRDManifests(fmt.Sprintf("config/crd/%s", channel), baseCRDs); err != nil {
+			log.Fatalf("failed to write %s CRDs: %s", channel, err)
 		}
-		for _, groupKind := range kubeKinds {
-			if channel == "standard" && !standardKinds[groupKind.Kind] {
-				continue
-			}
 
-			log.Printf("generating %s %s CRD for %v\n", channel, bundleVersion, groupKind)
-
-			parser.NeedCRDFor(groupKind, nil)
-			crdRaw := parser.CustomResourceDefinitions[groupKind]
-
-			// Inline version of "addAttribution(&crdRaw)" ...
-			if crdRaw.Annotations == nil {
-				crdRaw.Annotations = map[string]string{}
-			}
-			crdRaw.Annotations[consts.BundleVersionAnnotation] = bundleVersion
-			crdRaw.Annotations[consts.ChannelAnnotation] = channel
-			crdRaw.Annotations[apiext.KubeAPIApprovedAnnotation] = consts.ApprovalLink
-
-			// Prevent the top level metadata for the CRD to be generated regardless of the intention in the arguments
-			crd.FixTopLevelMetadata(crdRaw)
-
-			channelCrd := crdRaw.DeepCopy()
-			for i, version := range channelCrd.Spec.Versions {
-				if channel == "standard" && strings.Contains(version.Name, "alpha") {
-					channelCrd.Spec.Versions[i].Served = false
-				}
-				version.Schema.OpenAPIV3Schema.Properties = gatewayTweaksMap(channel, version.Schema.OpenAPIV3Schema.Properties)
-			}
-
-			convObj, err := crd.AsVersion(*channelCrd, apiext.SchemeGroupVersion)
-			if err != nil {
-				log.Fatalf("failed to convert CRD: %s", err)
-			}
-
-			conv, ok := convObj.(*apiext.CustomResourceDefinition)
-			if !ok {
-				log.Fatalf("failed to convert CRD: unexpected type %T", convObj)
-			}
-
-			out, err := marshalCRDManifest(*conv)
-			if err != nil {
-				log.Fatalf("failed to marshal CRD: %s", err)
-			}
-
-			fileName := fmt.Sprintf("config/crd/%s/%s_%s.yaml", channel, crdRaw.Spec.Group, crdRaw.Spec.Names.Plural)
-			err = os.WriteFile(fileName, out, 0o600)
-			if err != nil {
-				log.Fatalf("failed to write CRD: %s", err)
+		if !*experimentalOnly {
+			aiCRDs := generateChannelCRDs(newParser(), kubeKinds, channel, true, bundleVersion)
+			overlayCRDs := diffCRDManifests(baseCRDs, aiCRDs)
+			if err := writeCRDManifests(fmt.Sprintf("config/crd/%s-with-ai", channel), overlayCRDs); err != nil {
+				log.Fatalf("failed to write %s-with-ai CRDs: %s", channel, err)
 			}
 		}
 	}
@@ -192,6 +162,123 @@ func main() {
 	if loader.PrintErrors(roots, packages.TypeError) {
 		log.Fatalf("not all generators ran successfully")
 	}
+}
+
+func generateChannelCRDs(parser *crd.Parser, kubeKinds []schema.GroupKind, channel string, withAI bool, bundleVersion string) map[string][]byte {
+	if err := applyGatewayTypeValidations(parser, channel); err != nil {
+		log.Fatalf("failed to apply Gateway validation markers: %s", err)
+	}
+
+	variant := channel
+	if withAI {
+		variant = channel + "-with-ai"
+	}
+
+	manifests := make(map[string][]byte)
+	for _, groupKind := range kubeKinds {
+		if !shouldGenerateCRD(channel, withAI, groupKind) {
+			continue
+		}
+
+		log.Printf("generating %s %s CRD for %v\n", variant, bundleVersion, groupKind)
+
+		parser.NeedCRDFor(groupKind, nil)
+		crdRaw := parser.CustomResourceDefinitions[groupKind]
+
+		setCRDAnnotations(&crdRaw, channel, bundleVersion)
+
+		// Prevent the top level metadata for the CRD to be generated regardless of the intention in the arguments
+		crd.FixTopLevelMetadata(crdRaw)
+
+		channelCrd := crdRaw.DeepCopy()
+		for i, version := range channelCrd.Spec.Versions {
+			if channel == "standard" && strings.Contains(version.Name, "alpha") {
+				channelCrd.Spec.Versions[i].Served = false
+			}
+			version.Schema.OpenAPIV3Schema.Properties = gatewayTweaksMap(channel, version.Schema.OpenAPIV3Schema.Properties)
+		}
+
+		convObj, err := crd.AsVersion(*channelCrd, apiext.SchemeGroupVersion)
+		if err != nil {
+			log.Fatalf("failed to convert CRD: %s", err)
+		}
+
+		conv, ok := convObj.(*apiext.CustomResourceDefinition)
+		if !ok {
+			log.Fatalf("failed to convert CRD: unexpected type %T", convObj)
+		}
+
+		out, err := marshalCRDManifest(*conv)
+		if err != nil {
+			log.Fatalf("failed to marshal CRD: %s", err)
+		}
+
+		fileName := fmt.Sprintf("%s_%s.yaml", crdRaw.Spec.Group, crdRaw.Spec.Names.Plural)
+		manifests[fileName] = out
+	}
+
+	return manifests
+}
+
+// diffCRDManifests returns the subset of overlay manifests that are new or differ
+// from base, avoiding committing duplicate copies of unchanged core CRDs.
+func diffCRDManifests(base, overlay map[string][]byte) map[string][]byte {
+	diff := make(map[string][]byte)
+	for fileName, content := range overlay {
+		if baseContent, exists := base[fileName]; !exists || !bytes.Equal(baseContent, content) {
+			diff[fileName] = content
+		}
+	}
+	return diff
+}
+
+func writeCRDManifests(dir string, manifests map[string][]byte) error {
+	if err := os.MkdirAll(dir, 0o750); err != nil { // #nosec G703 -- path is derived from a hardcoded channel list
+		return fmt.Errorf("failed to create CRD directory %s: %w", dir, err)
+	}
+	fileNames := make([]string, 0, len(manifests))
+	for fileName := range manifests {
+		fileNames = append(fileNames, fileName)
+	}
+	sort.Strings(fileNames)
+	for _, fileName := range fileNames {
+		path := fmt.Sprintf("%s/%s", dir, fileName)
+		if err := os.WriteFile(path, manifests[fileName], 0o600); err != nil { // #nosec G703 -- path is derived from a hardcoded channel list and CRD group/plural
+			return fmt.Errorf("failed to write CRD %s: %w", path, err)
+		}
+	}
+	return nil
+}
+
+func shouldGenerateCRD(channel string, withAI bool, groupKind schema.GroupKind) bool {
+	if aiGroups[groupKind.Group] && !withAI {
+		return false
+	}
+	if channel == "standard" {
+		return standardKinds[groupKind.Kind]
+	}
+	return true
+}
+
+func setCRDAnnotations(crdRaw *apiext.CustomResourceDefinition, channel, bundleVersion string) {
+	if crdRaw.Annotations == nil {
+		crdRaw.Annotations = map[string]string{}
+	}
+	if aiGroups[crdRaw.Spec.Group] {
+		// AI-group CRDs use <group>/bundle-version and omit gateway.networking.k8s.io/*
+		// channel/bundle-version annotations so getAPIVersionAndChannel in current and
+		// already-released conformance suites does not fail with channel/version conflicts.
+		delete(crdRaw.Annotations, consts.BundleVersionAnnotation)
+		delete(crdRaw.Annotations, consts.ChannelAnnotation)
+		crdRaw.Annotations[fmt.Sprintf("%s/bundle-version", crdRaw.Spec.Group)] = bundleVersion
+		if crdRaw.Annotations[apiext.KubeAPIApprovedAnnotation] == "" {
+			crdRaw.Annotations[apiext.KubeAPIApprovedAnnotation] = consts.ApprovalLink
+		}
+		return
+	}
+	crdRaw.Annotations[consts.BundleVersionAnnotation] = bundleVersion
+	crdRaw.Annotations[consts.ChannelAnnotation] = channel
+	crdRaw.Annotations[apiext.KubeAPIApprovedAnnotation] = consts.ApprovalLink
 }
 
 func applyGatewayTypeValidations(parser *crd.Parser, channel string) error {

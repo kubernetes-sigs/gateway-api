@@ -1,0 +1,6 @@
+# Holds experimental-channel AI CRDs and any core CRD overrides relative to
+# config/crd/experimental/. Merged into release/experimental-install-with-ai.yaml
+# by hack/build-install-yaml.sh; can also be applied additively via kubectl -k
+# on clusters where core Gateway API CRDs are already installed.
+resources:
+- inference.networking.k8s.io_inferencepools.yaml
