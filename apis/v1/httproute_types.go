@@ -1818,7 +1818,10 @@ type HTTPAuthConfig struct {
 	// * `HTTP2-Settings`
 	// * `Expect`
 	// * `Host`
+	// * `Authority`
 	// * `:authority`
+	// * `Proxy-Authenticate`
+	// * `Proxy-Authorization`
 	//
 	// Headers named by the authorization response's `Connection` header
 	// MUST also be rejected.
