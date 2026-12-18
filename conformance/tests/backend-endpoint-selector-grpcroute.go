@@ -35,7 +35,7 @@ func init() {
 
 var BackendEndpointSelectorGRPCRoute = confsuite.ConformanceTest{
 	ShortName:   "BackendEndpointSelectorGRPCRoute",
-	Description: "A GRPCRoute referencing EndpointSelector Backends with core protocols (omitted, H2C) routes gRPC traffic to selected Service-less pods",
+	Description: "A GRPCRoute referencing EndpointSelector Backends with core protocols (omitted, H2C) routes gRPC traffic to selected pods",
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportGRPCRoute,
@@ -57,7 +57,7 @@ var BackendEndpointSelectorGRPCRoute = confsuite.ConformanceTest{
 			{
 				name:        "protocol omitted defaults to H2C",
 				backendName: "backend-grpc-default",
-				podPrefix:   "backend-grpc-default-echo",
+				podPrefix:   "grpc-infra-backend-v1",
 				expected: grpc.ExpectedResponse{
 					EchoRequest: &pb.EchoRequest{},
 				},
@@ -65,7 +65,7 @@ var BackendEndpointSelectorGRPCRoute = confsuite.ConformanceTest{
 			{
 				name:        "protocol H2C",
 				backendName: "backend-grpc-h2c",
-				podPrefix:   "backend-grpc-h2c-echo",
+				podPrefix:   "grpc-infra-backend-v2",
 				expected: grpc.ExpectedResponse{
 					EchoTwoRequest: &pb.EchoRequest{},
 				},

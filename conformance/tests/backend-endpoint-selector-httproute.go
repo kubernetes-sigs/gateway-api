@@ -48,24 +48,29 @@ var BackendEndpointSelectorHTTPRoute = confsuite.ConformanceTest{
 		testCases := []struct {
 			name                string
 			backendName         string
+			podPrefix           string
 			wantBackendProtocol string
 		}{
 			{
 				name:        "protocol omitted defaults to HTTP",
 				backendName: "backend-proto-default",
+				podPrefix:   confsuite.InfraBackendServiceNameV1,
 			},
 			{
 				name:        "protocol HTTP",
 				backendName: "backend-proto-http",
+				podPrefix:   confsuite.InfraBackendServiceNameV2,
 			},
 			{
 				name:                "protocol HTTP11 reaches backend over HTTP/1.1",
 				backendName:         "backend-proto-http11",
+				podPrefix:           confsuite.InfraBackendServiceNameV3,
 				wantBackendProtocol: "HTTP/1.1",
 			},
 			{
 				name:                "protocol H2C reaches backend over HTTP/2.0",
 				backendName:         "backend-proto-h2c",
+				podPrefix:           confsuite.InfraBackendServiceNameV1,
 				wantBackendProtocol: "HTTP/2.0",
 			},
 		}
@@ -90,7 +95,7 @@ var BackendEndpointSelectorHTTPRoute = confsuite.ConformanceTest{
 						BackendProtocol: tc.wantBackendProtocol,
 					},
 					Response:  http.Response{StatusCode: 200},
-					Backend:   tc.backendName + "-echo",
+					Backend:   tc.podPrefix,
 					Namespace: ns,
 				})
 			})

@@ -33,7 +33,7 @@ func init() {
 
 var BackendEndpointSelectorTCPRoute = confsuite.ConformanceTest{
 	ShortName:   "BackendEndpointSelectorTCPRoute",
-	Description: "A TCPRoute referencing an EndpointSelector Backend with omitted protocol routes TCP traffic to selected Service-less pods",
+	Description: "A TCPRoute referencing an EndpointSelector Backend with omitted protocol routes TCP traffic to selected pods",
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportTCPRoute,
@@ -55,7 +55,7 @@ var BackendEndpointSelectorTCPRoute = confsuite.ConformanceTest{
 		t.Run("TCP request should reach EndpointSelector Backend pods", func(t *testing.T) {
 			tcp.MakeTCPRequestAndExpectEventuallyValidResponse(t, suite.TimeoutConfig, gwAddr, nil, "", false, tcp.ExpectedResponse{
 				BackendIsTLS: false,
-				Backend:      "backend-tcp-echo",
+				Backend:      "tcp-backend",
 				Namespace:    ns,
 			})
 		})

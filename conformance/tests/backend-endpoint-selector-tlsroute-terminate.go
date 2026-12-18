@@ -65,7 +65,7 @@ var BackendEndpointSelectorTLSRouteTerminate = confsuite.ConformanceTest{
 		t.Run("Terminated TLS request should reach EndpointSelector Backend pods over plaintext TCP", func(t *testing.T) {
 			tcp.MakeTCPRequestAndExpectEventuallyValidResponse(t, suite.TimeoutConfig, gwAddr, []byte(caConfigMap["ca.crt"]), serverStr, true, tcp.ExpectedResponse{
 				BackendIsTLS: false,
-				Backend:      "backend-tls-terminate-echo",
+				Backend:      "tcp-backend",
 				Namespace:    ns,
 			})
 		})

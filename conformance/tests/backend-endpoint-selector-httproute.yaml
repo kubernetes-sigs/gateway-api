@@ -1,147 +1,3 @@
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: backend-proto-default-echo
-  namespace: gateway-conformance-infra
-  labels:
-    app: backend-core-proto-echo
-    protocol: default
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: backend-core-proto-echo
-      protocol: default
-  template:
-    metadata:
-      labels:
-        app: backend-core-proto-echo
-        protocol: default
-    spec:
-      containers:
-        - name: echo
-          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
-          env:
-            - name: POD_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
-            - name: NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-          resources:
-            requests:
-              cpu: 10m
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: backend-proto-http-echo
-  namespace: gateway-conformance-infra
-  labels:
-    app: backend-core-proto-echo
-    protocol: http
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: backend-core-proto-echo
-      protocol: http
-  template:
-    metadata:
-      labels:
-        app: backend-core-proto-echo
-        protocol: http
-    spec:
-      containers:
-        - name: echo
-          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
-          env:
-            - name: POD_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
-            - name: NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-          resources:
-            requests:
-              cpu: 10m
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: backend-proto-http11-echo
-  namespace: gateway-conformance-infra
-  labels:
-    app: backend-core-proto-echo
-    protocol: http11
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: backend-core-proto-echo
-      protocol: http11
-  template:
-    metadata:
-      labels:
-        app: backend-core-proto-echo
-        protocol: http11
-    spec:
-      containers:
-        - name: echo
-          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
-          env:
-            - name: POD_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
-            - name: NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-          resources:
-            requests:
-              cpu: 10m
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: backend-proto-h2c-echo
-  namespace: gateway-conformance-infra
-  labels:
-    app: backend-core-proto-echo
-    protocol: h2c
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: backend-core-proto-echo
-      protocol: h2c
-  template:
-    metadata:
-      labels:
-        app: backend-core-proto-echo
-        protocol: h2c
-    spec:
-      containers:
-        - name: echo
-          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
-          env:
-            - name: POD_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
-            - name: NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-          resources:
-            requests:
-              cpu: 10m
----
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
 metadata:
@@ -153,8 +9,7 @@ spec:
     number: 3000
   endpointSelector:
     matchLabels:
-      app: backend-core-proto-echo
-      protocol: default
+      app: infra-backend-v1
 ---
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
@@ -168,8 +23,7 @@ spec:
     number: 3000
   endpointSelector:
     matchLabels:
-      app: backend-core-proto-echo
-      protocol: http
+      app: infra-backend-v2
 ---
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
@@ -183,8 +37,7 @@ spec:
     number: 3000
   endpointSelector:
     matchLabels:
-      app: backend-core-proto-echo
-      protocol: http11
+      app: infra-backend-v3
 ---
 apiVersion: gateway.networking.x-k8s.io/v1alpha1
 kind: XBackend
@@ -198,8 +51,7 @@ spec:
     number: 3001
   endpointSelector:
     matchLabels:
-      app: backend-core-proto-echo
-      protocol: h2c
+      app: infra-backend-v1
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

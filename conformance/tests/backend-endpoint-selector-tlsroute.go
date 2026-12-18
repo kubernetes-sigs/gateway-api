@@ -34,7 +34,7 @@ func init() {
 
 var BackendEndpointSelectorTLSRoute = confsuite.ConformanceTest{
 	ShortName:   "BackendEndpointSelectorTLSRoute",
-	Description: "A TLSRoute in Passthrough mode referencing an EndpointSelector Backend passes TLS traffic through to selected Service-less pods",
+	Description: "A TLSRoute in Passthrough mode referencing an EndpointSelector Backend passes TLS traffic through to selected pods",
 	Features: []features.FeatureName{
 		features.SupportGateway,
 		features.SupportTLSRoute,
@@ -64,7 +64,7 @@ var BackendEndpointSelectorTLSRoute = confsuite.ConformanceTest{
 		t.Run("TLS passthrough request should reach EndpointSelector Backend pods", func(t *testing.T) {
 			tcp.MakeTCPRequestAndExpectEventuallyValidResponse(t, suite.TimeoutConfig, gwAddr, []byte(caConfigMap["ca.crt"]), serverStr, true, tcp.ExpectedResponse{
 				BackendIsTLS: true,
-				Backend:      "backend-tls-passthrough-echo",
+				Backend:      "tcp-backend",
 				Namespace:    ns,
 				Hostname:     serverStr,
 			})
