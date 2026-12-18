@@ -60,11 +60,32 @@ type HTTPAuthConfigApplyConfiguration struct {
 	// request must be set to the actual number of bytes forwarded.
 	//
 	AllowedRequestHeaders []string `json:"allowedHeaders,omitempty"`
-	// AllowedResponseHeaders specifies what headers from the authorization response
-	// will be copied into the request to the backend.
+	// AllowedResponseHeaders specifies which headers from the authorization
+	// response will be copied into the request to the backend.
 	//
-	// If this list is empty, then all headers from the authorization server
-	// except Authority or Host must be copied.
+	// If this list is empty, then no headers are to be copied from the
+	// authorization response.
+	//
+	// In order to prevent request smuggling, configuration MUST be rejected if
+	// any of the following control headers are listed:
+	// * `Content-Length`
+	// * `Transfer-Encoding`
+	// * `TE`
+	// * `Connection`
+	// * `Keep-Alive`
+	// * `Upgrade`
+	// * `Proxy-Connection`
+	// * `Trailer`
+	// * `HTTP2-Settings`
+	// * `Expect`
+	// * `Host`
+	// * `Authority`
+	// * `:authority`
+	// * `Proxy-Authenticate`
+	// * `Proxy-Authorization`
+	//
+	// Headers named by the authorization response's `Connection` header
+	// MUST also be rejected.
 	//
 	AllowedResponseHeaders []string `json:"allowedResponseHeaders,omitempty"`
 }
