@@ -1,0 +1,8 @@
+apiVersion: v2
+name: gateway-api-bundles
+description: >-
+  Internal tooling that assembles the Gateway API install bundles. Not a
+  distributed chart: run hack/render-bundle.sh, which copies the generated
+  manifests from config/crd next to this chart first.
+type: application
+version: 0.0.0-dev
