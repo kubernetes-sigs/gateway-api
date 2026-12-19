@@ -1,0 +1,24 @@
+apiVersion: internal.gateway.networking.k8s.io/v1alpha1
+kind: GEPDetails
+number: 5489
+name: Gateways for egress
+status: Provisional
+authors:
+  - DamianSawicki
+relationships:
+  seeAlso:
+    - number: 4747
+      name: L7 Reverse-Proxy Egress Gateway Support
+      description: Earlier proposal for egress Gateways, limited to the reverse-proxy model.
+    - number: 4748
+      name: EgressGateway Resource
+      description: Alternative proposal with a dedicated EgressGateway resource.
+    - number: 4894
+      name: Backend Resource
+      description: Defines the Backend resource that reverse-proxy egress uses for external destinations.
+    - number: 5093
+      name: Gateway Address Routability
+      description: Lets an egress Gateway request and report a cluster-internal address.
+references:
+  # Egress in the forward proxy model with dynamic routing
+  - https://github.com/kubernetes-sigs/gateway-api/issues/4704
