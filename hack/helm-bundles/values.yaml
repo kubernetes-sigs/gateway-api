@@ -1,0 +1,8 @@
+# Release channel: "standard" or "experimental".
+channel: standard
+
+# Include the safe-upgrades ValidatingAdmissionPolicy and its binding.
+safeUpgrades: true
+
+# Include the AI (inference) APIs.
+ai: false
