@@ -62,6 +62,7 @@ var standardKinds = map[string]bool{
 	"TCPRoute":         true,
 	"TLSRoute":         true,
 	"UDPRoute":         true,
+	"InferencePool":    true,
 }
 
 // This generation code is largely copied from
@@ -90,6 +91,7 @@ func main() {
 		"sigs.k8s.io/gateway-api/apis/v1beta1",
 		"sigs.k8s.io/gateway-api/apis/v1",
 		"sigs.k8s.io/gateway-api/apisx/v1alpha1",
+		"sigs.k8s.io/gateway-api/apis/ai/inference/v1",
 	)
 	if err != nil {
 		log.Fatalf("failed to load package roots: %s", err)

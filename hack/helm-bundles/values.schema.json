@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "channel": { "type": "string", "enum": ["standard", "experimental"] },
+    "safeUpgrades": { "type": "boolean" },
+    "ai": { "type": "boolean" }
+  },
+  "additionalProperties": false
+}
