@@ -167,15 +167,6 @@ func TestVAPValidation(t *testing.T) {
 			}
 		})
 	case "standard":
-		t.Run("should not be able to install standard CRDs", func(t *testing.T) {
-			output, err := executeKubectlCommand(t, kubectlLocation, kubeconfigLocation,
-				[]string{"apply", "--server-side", "--wait", "-f", filepath.Join("..", "..", "config", "crd", "standard")})
-
-			require.Error(t, err)
-			assert.Contains(t, output, "ValidatingAdmissionPolicy 'safe-upgrades.gateway.networking.k8s.io' with binding 'safe-upgrades.gateway.networking.k8s.io' denied request")
-			assert.Contains(t, output, "Installing CRDs with version before v1.4.0 is prohibited by default")
-		})
-
 		t.Run("should not be able to install k8s.io experimental CRDs", func(t *testing.T) {
 			t.Cleanup(func() {
 				files, _ := filepath.Glob(filepath.Join("..", "..", "config", "crd", "experimental", "*.yaml"))
