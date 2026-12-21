@@ -18,6 +18,7 @@ package tests
 
 import (
 	"testing"
+	"time"
 
 	"k8s.io/apimachinery/pkg/types"
 
@@ -62,9 +63,14 @@ var TCPRouteWeightedRouting = confsuite.ConformanceTest{
 
 			tcp.ExpectAddressBeAvailable(t, suite.TimeoutConfig, gwAddr)
 			tcp.ExpectEchoResponse(t, suite.TimeoutConfig, gwAddr)
-
+			// EchoSendOnce retries connection establishment up to the echoTimeout budget
+			// of 1s. Due to up to 10 retries this test can have a worst case run time of
+			// ~500s = 500samples/10 (concurrency) * requestTimeout * retries
+			// This is well above the DNS negative-cache window (~60s), so if connection
+			// still fails after the worst case scenario, the failure is valid.
+			const echoTimeout = time.Second
 			sender := weight.NewFunctionBasedSender(func() (string, error) {
-				return tcp.EchoSendOnce(t.Context(), gwAddr, suite.TimeoutConfig.RequestTimeout)
+				return tcp.EchoSendOnce(t.Context(), gwAddr, echoTimeout)
 			})
 
 			for i := range weight.MaxTestRetries {
