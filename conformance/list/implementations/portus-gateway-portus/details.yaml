@@ -3,6 +3,7 @@ kind: ImplementationListDetails
 organization: Portus-Gateway
 project: Portus
 fullName: Portus
+securityContact: dev@null.ie
 description: |
   [Portus][portus-home] is an open source Kubernetes gateway written in Rust. One data plane
   serves Gateway API routes, an AI gateway for LLM providers (routing on the request body,
