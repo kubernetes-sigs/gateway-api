@@ -318,9 +318,11 @@ func MakeRequestAndExpectEventuallyConsistentFailure(t *testing.T, c Client, tim
 	t.Helper()
 	validateExpectedResponse(t, expected)
 	if c == nil {
+		// As in MakeRequestAndExpectEventuallyConsistentResponse, only the
+		// DefaultClient constructed here is ours to close.
 		c = &DefaultClient{Conn: nil}
+		defer c.Close()
 	}
-	defer c.Close()
 	sendRPC := func(elapsed time.Duration) bool {
 		resp, err := c.SendRPC(t, gwAddr, expected, timeoutConfig.MaxTimeToConsistency-elapsed)
 		if err != nil {
