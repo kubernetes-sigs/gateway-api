@@ -24,7 +24,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/yaml"
 
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
@@ -73,14 +72,14 @@ func TestConformanceOptions(t *testing.T) {
 
 	// Verify UsableNetworkAddresses unmarshalled correctly.
 	expectedUsable := []v1.GatewaySpecAddress{
-		{Type: ptr.To(v1.IPAddressType), Value: "192.168.1.1"},
-		{Type: ptr.To(v1.HostnameAddressType), Value: "example.com"},
+		{Type: new(v1.IPAddressType), Value: "192.168.1.1"},
+		{Type: new(v1.HostnameAddressType), Value: "example.com"},
 	}
 	assert.Equal(t, expectedUsable, options.UsableNetworkAddresses)
 
 	// Verify UnusableNetworkAddresses unmarshalled correctly.
 	expectedUnusable := []v1.GatewaySpecAddress{
-		{Type: ptr.To(v1.IPAddressType), Value: "10.0.0.1"},
+		{Type: new(v1.IPAddressType), Value: "10.0.0.1"},
 	}
 	assert.Equal(t, expectedUnusable, options.UnusableNetworkAddresses)
 }

@@ -21,7 +21,6 @@ import (
 	"time"
 
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
@@ -75,7 +74,7 @@ var GRPCRouteMultipleRoutesAttachmentSameHostnameIntersection = confsuite.Confor
 					Rules: []gatewayv1.GRPCRouteRule{{
 						BackendRefs: []gatewayv1.GRPCBackendRef{{
 							Name: gatewayv1.ObjectName("grpc-infra-backend-v2"),
-							Port: ptr.To(gatewayv1.PortNumber(8080)),
+							Port: new(gatewayv1.PortNumber(8080)),
 						}},
 					}},
 				},
@@ -120,7 +119,7 @@ var GRPCRouteMultipleRoutesAttachmentSameHostnameIntersection = confsuite.Confor
 					Rules: []gatewayv1.GRPCRouteRule{{
 						BackendRefs: []gatewayv1.GRPCBackendRef{{
 							Name: gatewayv1.ObjectName("grpc-infra-backend-v2"),
-							Port: ptr.To(gatewayv1.PortNumber(8080)),
+							Port: new(gatewayv1.PortNumber(8080)),
 						}},
 					}},
 				},

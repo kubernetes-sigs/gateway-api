@@ -25,7 +25,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
@@ -72,13 +71,13 @@ var UDPRouteMultipleRoutesAttachment = confsuite.ConformanceTest{
 				CommonRouteSpec: gatewayv1.CommonRouteSpec{
 					ParentRefs: []gatewayv1.ParentReference{{
 						Name:        gatewayv1.ObjectName(gwNN.Name),
-						SectionName: ptr.To(gatewayv1.SectionName("udp")),
+						SectionName: new(gatewayv1.SectionName("udp")),
 					}},
 				},
 				Rules: []gatewayv1.UDPRouteRule{{
 					BackendRefs: []gatewayv1.BackendRef{{
 						Name: gatewayv1.ObjectName("udp-attach-backend-2"),
-						Port: ptr.To(gatewayv1.PortNumber(8080)),
+						Port: new(gatewayv1.PortNumber(8080)),
 					}},
 				}},
 			},
@@ -102,7 +101,7 @@ var UDPRouteMultipleRoutesAttachment = confsuite.ConformanceTest{
 			listeners := []gatewayv1.ListenerStatus{{
 				Name: gatewayv1.SectionName("udp"),
 				SupportedKinds: []gatewayv1.RouteGroupKind{{
-					Group: ptr.To(gatewayv1.Group(gatewayv1.GroupName)),
+					Group: new(gatewayv1.Group(gatewayv1.GroupName)),
 					Kind:  gatewayv1.Kind("UDPRoute"),
 				}},
 				Conditions: []metav1.Condition{{
