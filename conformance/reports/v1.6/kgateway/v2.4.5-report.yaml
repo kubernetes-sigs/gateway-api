@@ -7,6 +7,7 @@ implementation:
   - https://github.com/kgateway-dev/kgateway/issues/new/choose
   organization: kgateway-dev
   project: kgateway
+  securityContact: kgateway-vulnerability-reports@googlegroups.com
   url: https://github.com/kgateway-dev/kgateway
   version: v2.4.5
 kind: ConformanceReport

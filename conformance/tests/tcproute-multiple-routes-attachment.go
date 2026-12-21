@@ -75,7 +75,7 @@ var TCPRouteMultipleRoutesAttachment = confsuite.ConformanceTest{
 				},
 				Rules: []gatewayv1.TCPRouteRule{{
 					BackendRefs: []gatewayv1.BackendRef{{
-						Name: gatewayv1.ObjectName("tcp-attach-backend-2"),
+						Name: gatewayv1.ObjectName("tcp-backend"),
 						Port: ptr.To(gatewayv1.PortNumber(3000)),
 					}},
 				}},
@@ -115,14 +115,14 @@ var TCPRouteMultipleRoutesAttachment = confsuite.ConformanceTest{
 
 		t.Run("Only the oldest TCPRoute should receive traffic", func(t *testing.T) {
 			// https://gateway-api.sigs.k8s.io/guides/api-design/#conflicts, only the oldest route is bound to the
-			// listener; traffic must reach pods backing tcp-attach-backend-1 and never
-			// pods backing tcp-attach-backend-2.
+			// listener; traffic must reach pods backing tcp-echo-attach-all and never
+			// pods backing tcp-backend.
 			//
 			// First wait for the data plane to converge so the older route is
 			// consistently serving traffic.
 			tcp.MakeTCPRequestAndExpectEventuallyValidResponse(t, suite.TimeoutConfig, gwAddr, nil, "", false,
 				tcp.ExpectedResponse{
-					Backend:   "tcp-attach-backend-1",
+					Backend:   "tcp-echo-attach-all",
 					Namespace: ns,
 				})
 
@@ -134,8 +134,8 @@ var TCPRouteMultipleRoutesAttachment = confsuite.ConformanceTest{
 				sampleCount   = 100
 				perReqTimeout = 5 * time.Second
 			)
-			const olderBackendPrefix = "tcp-attach-backend-1-"
-			const newerBackendPrefix = "tcp-attach-backend-2-"
+			const olderBackendPrefix = "tcp-echo-attach-all-"
+			const newerBackendPrefix = "tcp-backend-"
 
 			for i := range sampleCount {
 				pod, err := tcp.EchoSendOnce(t.Context(), gwAddr, perReqTimeout)

@@ -17,7 +17,6 @@ limitations under the License.
 package suite
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 
@@ -46,20 +45,16 @@ func (test *ConformanceTest) Run(t *testing.T, suite *ConformanceTestSuite) {
 		t.Parallel()
 	}
 
-	var featuresInfo string
+	var featuresInfo []string
 	// Test against features if the user hasn't focused on a single test
 	if suite.RunTest == "" {
 		// Check that all features exercised by the test have been opted into by
 		// the suite.
-		for i, featureName := range test.Features {
+		for _, featureName := range test.Features {
 			if !suite.SupportedFeatures.Has(featureName) {
 				t.Skipf("Skipping %s: suite does not support %s", test.ShortName, featureName)
 			}
-			feature := features.GetFeature(featureName)
-			featuresInfo = fmt.Sprintf("%s%s-%s", featuresInfo, feature.Name, feature.Channel)
-			if i < len(test.Features)-1 {
-				featuresInfo += ", "
-			}
+			featuresInfo = append(featuresInfo, features.GetFeature(featureName).String())
 		}
 	}
 
@@ -79,8 +74,8 @@ func (test *ConformanceTest) Run(t *testing.T, suite *ConformanceTestSuite) {
 		suite.Applier.MustApplyWithCleanup(t, suite.Client, suite.TimeoutConfig, manifestLocation, suite.CleanupTestResources)
 	}
 
-	if featuresInfo != "" {
-		tlog.Logf(t, "Running %s, relying on the following features: %s", test.ShortName, featuresInfo)
+	if len(featuresInfo) > 0 {
+		tlog.Logf(t, "Running %s, relying on the following features: [%s]", test.ShortName, strings.Join(featuresInfo, ", "))
 	}
 	test.Test(t, suite)
 }

@@ -2,8 +2,8 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    api-approved.kubernetes.io: https://github.com/kubernetes-sigs/gateway-api/pull/4530
-    gateway.networking.k8s.io/bundle-version: v0.0.0-dev
+    api-approved.kubernetes.io: https://github.com/kubernetes-sigs/gateway-api/pull/5371
+    gateway.networking.k8s.io/bundle-version: v1.7.1
     gateway.networking.k8s.io/channel: experimental
   name: grpcroutes.gateway.networking.k8s.io
 spec:
@@ -441,6 +441,10 @@ spec:
 
                         Support: Core for Kubernetes Service
 
+
+                        Support: Extended for XBackend.
+
+
                         Support: Implementation-specific for any other resource
 
                         Support for weight: Core
@@ -697,6 +701,10 @@ spec:
                                         should be used to provide more detail about the problem.
 
                                         Support: Extended for Kubernetes Service
+
+
+                                        Support: Extended for XBackend.
+
 
                                         Support: Implementation-specific for any other resource
 
@@ -1375,6 +1383,10 @@ spec:
                                   should be used to provide more detail about the problem.
 
                                   Support: Extended for Kubernetes Service
+
+
+                                  Support: Extended for XBackend.
+
 
                                   Support: Implementation-specific for any other resource
 

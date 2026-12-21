@@ -154,6 +154,7 @@ var (
 		ExtendedFeatures: sets.New[features.FeatureName]().
 			Insert(features.SetsToNamesSet(
 				features.GatewayExtendedFeatures,
+				features.GRPCRouteExtendedFeatures,
 				features.BackendTLSPolicyCoreFeatures,
 				features.BackendTLSPolicyExtendedFeatures,
 			).UnsortedList()...),

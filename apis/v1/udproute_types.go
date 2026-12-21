@@ -78,6 +78,10 @@ type UDPRouteRule struct {
 	//
 	// Support: Extended for Kubernetes Service
 	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
+	//
 	// +required
 	// +listType=atomic
 	// +kubebuilder:validation:MinItems=1

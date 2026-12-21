@@ -31,6 +31,11 @@ aliases:
   emeritus-gateway-api-mesh-leads:
     - keithmattix
 
+  gateway-api-ai-leads:
+    - bexxmodd
+    - kflynn
+    - nirrozenbaum
+
   gateway-api-conformance-reviewers:
     - candita
     - davidjumani

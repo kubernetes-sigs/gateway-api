@@ -139,6 +139,8 @@ Given that the release branch exists:
 - Verify `config/crd/standard/gateway.networking.k8s.io_vap_safeupgrades.yaml`
   - Has the updated `gateway.networking.k8s.io/bundle-version`.
   - Has the updated `spec.validations.expression` to match older versions. (Look for a regex like `v1.[0-3].`, where `3` is the latest minor version number -1)
+  - Has the updated `message` of that same validation: it must name the minimum allowed version, which is `vmajor.minor.0` of this release (for a regex like `v1.[0-5].`, the message says `before v1.6.0`). `make generate` does not update the message, so edit it by hand.
+- Verify `tests/vap/vap_test.go` matches the policy: its standard channel cases expect the same `before vmajor.minor.0` message, and its version table expects versions below that minimum to be denied.
 - Commit all of the above to the new `release-x.x.x` branch.
 - Create a pull request of the `release-x.x.x` branch into the `release-x.x` branch upstream. Add a hold on this PR waiting for at least one maintainer/codeowner to provide a `lgtm`. Approval
 of the PR is the community consensus for a new release.
@@ -166,6 +168,8 @@ of the PR is the community consensus for a new release.
 - Verify `config/crd/standard/gateway.networking.k8s.io_vap_safeupgrades.yaml`
   - Has the updated `gateway.networking.k8s.io/bundle-version`.
   - Has the updated `spec.validations.expression` to match older versions. (Look for a regex like `v1.[0-3].`, where `3` is the latest minor version number -1).
+  - Has the updated `message` of that same validation: it must name the minimum allowed version, which is `vmajor.minor.0` of this release (for a regex like `v1.[0-5].`, the message says `before v1.6.0`). `make generate` does not update the message, so edit it by hand.
+- Verify `tests/vap/vap_test.go` matches the policy: its standard channel cases expect the same `before vmajor.minor.0` message, and its version table expects versions below that minimum to be denied.
 - Record the features available in this release, so that the conformance reports for it can be verified
   even after `main` has moved on. With the `release-major.minor` branch checked out, run
   `go run ./tools/reportfeatures -generate vmajor.minor` and open a pull request against `main` adding the

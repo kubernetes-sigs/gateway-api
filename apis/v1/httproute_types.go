@@ -306,6 +306,10 @@ type HTTPRouteRule struct {
 	//
 	// Support: Extended for Kubernetes ServiceImport
 	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
+	//
 	// Support: Implementation-specific for any other resource
 	//
 	// Support for weight: Core
@@ -1371,6 +1375,10 @@ type HTTPRequestMirrorFilter struct {
 	//
 	// Support: Extended for Kubernetes Service
 	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
+	//
 	// Support: Implementation-specific for any other resource
 	//
 	// If the backend service requires TLS, use BackendTLSPolicy to tell the
@@ -1716,9 +1724,8 @@ type HTTPExternalAuthFilter struct {
 	// to be.
 	//
 	// It is expected that implementations will buffer the request body up to
-	// `forwardBody.maxSize` bytes. Bodies over that size must be rejected with a
-	// 4xx series error (413 or 403 are common examples), and fail processing
-	// of the filter.
+	// `forwardBody.maxSize` bytes. Bodies over that size must be rejected with
+	// a 413 status code, and fail processing of the filter.
 	//
 	// If unset, or `forwardBody.maxSize` is set to `0`, then the body will not
 	// be forwarded.
@@ -1796,11 +1803,32 @@ type HTTPAuthConfig struct {
 	// +kubebuilder:validation:MaxItems=64
 	AllowedRequestHeaders []string `json:"allowedHeaders,omitempty"`
 
-	// AllowedResponseHeaders specifies what headers from the authorization response
-	// will be copied into the request to the backend.
+	// AllowedResponseHeaders specifies which headers from the authorization
+	// response will be copied into the request to the backend.
 	//
-	// If this list is empty, then all headers from the authorization server
-	// except Authority or Host must be copied.
+	// If this list is empty, then no headers are to be copied from the
+	// authorization response.
+	//
+	// In order to prevent request smuggling, configuration MUST be rejected if
+	// any of the following control headers are listed:
+	// * `Content-Length`
+	// * `Transfer-Encoding`
+	// * `TE`
+	// * `Connection`
+	// * `Keep-Alive`
+	// * `Upgrade`
+	// * `Proxy-Connection`
+	// * `Trailer`
+	// * `HTTP2-Settings`
+	// * `Expect`
+	// * `Host`
+	// * `Authority`
+	// * `:authority`
+	// * `Proxy-Authenticate`
+	// * `Proxy-Authorization`
+	//
+	// Headers named by the authorization response's `Connection` header
+	// MUST also be rejected.
 	//
 	// +optional
 	// +listType=set
@@ -1816,15 +1844,10 @@ type HTTPAuthConfig struct {
 type ForwardBodyConfig struct {
 	// MaxSize specifies how large in bytes the largest body that will be buffered
 	// and sent to the authorization server. If the body size is larger than
-	// `maxSize`, then the body sent to the authorization server must be
-	// truncated to `maxSize` bytes.
+	// `maxSize`, then the request must be rejected with a 413 status code,
+	// and fail processing of the filter.
 	//
-	// Experimental note: This behavior needs to be checked against
-	// various dataplanes; it may need to be changed.
-	// See https://github.com/kubernetes-sigs/gateway-api/pull/4001#discussion_r2291405746
-	// for more.
-	//
-	// If 0, the body will not be sent to the authorization server.
+	// If unset, or set to 0, the body will not be sent to the authorization server.
 	// +optional
 	// +kubebuilder:validation:Minimum=0
 	MaxSize int32 `json:"maxSize,omitempty"`
@@ -1885,6 +1908,10 @@ type HTTPBackendRef struct {
 	//   to meet the requirement.
 	//
 	// Support: Core for Kubernetes Service
+	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
 	//
 	// Support: Implementation-specific for any other resource
 	//

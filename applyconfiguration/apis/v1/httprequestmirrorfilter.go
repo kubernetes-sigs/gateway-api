@@ -45,6 +45,10 @@ type HTTPRequestMirrorFilterApplyConfiguration struct {
 	//
 	// Support: Extended for Kubernetes Service
 	//
+	// <gateway:experimental:description>
+	// Support: Extended for XBackend.
+	// </gateway:experimental:description>
+	//
 	// Support: Implementation-specific for any other resource
 	//
 	// If the backend service requires TLS, use BackendTLSPolicy to tell the

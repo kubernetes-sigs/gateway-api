@@ -56,6 +56,19 @@ with notes taken by a volunteer.
 [3pm-pst-convert]: http://www.thetimezoneconverter.com/?t=15:00&tz=PT%20%28Pacific%20Time%29
 [maintainers]: https://github.com/kubernetes-sigs/gateway-api/blob/main/OWNERS_ALIASES#L12
 
+### Gateway for AI and Agents (GAIA) Meetings
+
+Gateway for AI and Agents (GAIA) meetings focus on AI and agentic networking use
+cases across Gateway API. They happen weekly:
+
+- **Weekly Thursdays**: 11am Pacific Time (19:00 UTC, [convert to your timezone][11am-pst-convert])
+
+* [Zoom link](https://zoom.us/j/97327794616)
+* [GAIA meeting notes][gaia-meeting-notes]
+
+[11am-pst-convert]: http://www.thetimezoneconverter.com/?t=11:00&tz=PT%20%28Pacific%20Time%29
+[gaia-meeting-notes]: https://docs.google.com/document/d/1gUq424F658_TxXWmhbcJbFkROWucrqSEjrFFl9Fcvuw/edit
+
 The calendar includes _all_ SIG Network meetings (which therefore includes all
 Gateway API meetings, in addition to other subgroup meetings).
 

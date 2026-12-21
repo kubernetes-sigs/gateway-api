@@ -339,15 +339,6 @@ These Java applications introduced the “jsessionid” cookie and session IDs e
 advanced features such as session migration, replication, and on demand session activation. It’s important for Gateway
 API to examine cookie use cases and history from Java APIs to ensure the API is designed appropriately.
 
-### Session Affinity in K8S Services
-
-Kubernetes provides an API that allows you to enable [session affinity](https://kubernetes.io/docs/reference/networking/virtual-ips/#session-affinity)
-on service objects. It ensures consistent sessions by utilizing the client's IP address and also offers the option to
-set a timeout for the maximum session duration. Implementations of Gateway API, such as service mesh use cases, may use
-the service IP directly. In these cases where both Kubernetes service session affinity and Gateway API session
-persistence are both enabled, the route MUST be rejected, and a status should be set describing the incompatibility of
-these two configurations.
-
 ## API
 
 In this section, we will explore the questions and design elements associated with a session persistence API.

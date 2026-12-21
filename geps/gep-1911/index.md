@@ -109,7 +109,7 @@ Should we upstream new constants for websocket over [HTTP/2](https://www.rfc-edi
 
 The first pass of this GEP proposed a new meta-resource [GEP-713](../gep-713/index.md) called `BackendProtocol`.
 
-This allows end-users to specify a list of ports and a list of corresponding protocols that that single
+This allows end-users to specify a list of ports and a list of corresponding protocols that single
 port supports.
 
 This was dropped in favour of supporting Kubernetes Standard Application Protocols.

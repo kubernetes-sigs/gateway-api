@@ -3,6 +3,7 @@ kind: ImplementationListDetails
 organization: GKE
 project: gke-gateway
 fullName: Google Kubernetes Engine
+securityContact: gke-gateway-security@google.com
 description: |
   [Google Kubernetes Engine (GKE)][gke] is a managed Kubernetes platform offered
   by Google Cloud. GKE's implementation of the Gateway API is through the [GKE

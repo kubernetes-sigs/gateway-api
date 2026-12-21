@@ -16,7 +16,11 @@ limitations under the License.
 
 package features
 
-import "k8s.io/apimachinery/pkg/util/sets"
+import (
+	"fmt"
+
+	"k8s.io/apimachinery/pkg/util/sets"
+)
 
 // -----------------------------------------------------------------------------
 // Features - Types
@@ -39,6 +43,10 @@ const (
 type Feature struct {
 	Name    FeatureName
 	Channel FeatureChannel
+}
+
+func (f Feature) String() string {
+	return fmt.Sprintf("%s-%s", f.Name, f.Channel)
 }
 
 // -----------------------------------------------------------------------------
