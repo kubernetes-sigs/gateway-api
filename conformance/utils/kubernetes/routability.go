@@ -17,6 +17,8 @@ limitations under the License.
 package kubernetes
 
 import (
+	"context"
+	"fmt"
 	"net/netip"
 	"slices"
 	"testing"
@@ -25,6 +27,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/wait"
 	clientset "k8s.io/client-go/kubernetes"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -37,9 +40,9 @@ import (
 func ServiceCIDRPrefixes(t *testing.T, cs clientset.Interface, configured []string) []netip.Prefix {
 	t.Helper()
 	if len(configured) == 0 {
-		serviceCIDRs, err := cs.NetworkingV1().ServiceCIDRs().List(t.Context(), metav1.ListOptions{})
+		list, err := cs.NetworkingV1().ServiceCIDRs().List(t.Context(), metav1.ListOptions{})
 		require.NoError(t, err, "discovering ServiceCIDRs; configure serviceCIDRs when the ServiceCIDR API is unavailable")
-		for _, serviceCIDR := range serviceCIDRs.Items {
+		for _, serviceCIDR := range list.Items {
 			configured = append(configured, serviceCIDR.Spec.CIDRs...)
 		}
 	}
@@ -60,106 +63,156 @@ func AddressInPrefixes(value string, prefixes []netip.Prefix) bool {
 	if err != nil {
 		return false
 	}
-	for _, prefix := range prefixes {
-		if prefix.Contains(address) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(prefixes, func(prefix netip.Prefix) bool { return prefix.Contains(address) })
 }
 
-// GatewayMustHaveAddressesAssigned waits for the Gateway to have the latest
-// conditions and an AddressesAssigned condition with the given status and reason.
-func GatewayMustHaveAddressesAssigned(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, gwNN types.NamespacedName, status metav1.ConditionStatus, reason string) {
+// GatewayAddressMatchesRoutability matches an exact routability value and
+// requires ServiceCIDR membership for Cluster.
+func GatewayAddressMatchesRoutability(address gatewayv1.GatewayStatusAddress, routability gatewayv1.GatewayAddressRoutabilityType, serviceCIDRs []netip.Prefix) bool {
+	return address.Routability != nil &&
+		*address.Routability == routability &&
+		(routability != gatewayv1.GatewayAddressRoutabilityCluster || AddressInPrefixes(address.Value, serviceCIDRs))
+}
+
+// GatewayAddressMatchesDefault matches an empty request: empty status, or
+// Cluster status when the feature is claimed and the address is in a ServiceCIDR.
+func GatewayAddressMatchesDefault(address gatewayv1.GatewayStatusAddress, clusterClaimed bool, serviceCIDRs []netip.Prefix) bool {
+	return GatewayAddressMatchesRoutability(address, gatewayv1.GatewayAddressRoutabilityDefault, nil) ||
+		(clusterClaimed && GatewayAddressMatchesRoutability(address, gatewayv1.GatewayAddressRoutabilityCluster, serviceCIDRs))
+}
+
+// GatewayAddressRequirement describes status addresses that can satisfy one address entry.
+type GatewayAddressRequirement struct {
+	// Match reports whether an address can satisfy this entry. A nil matcher never matches.
+	Match func(gatewayv1.GatewayStatusAddress) bool
+	// RequiredFamilies requires one address from each distinct family. When empty,
+	// the entry may match one address or one per family.
+	RequiredFamilies []netip.Prefix
+}
+
+// GatewayStatusRequirement describes one acceptable Gateway address-assignment result.
+type GatewayStatusRequirement struct {
+	AddressesAssignedStatus metav1.ConditionStatus
+	AddressesAssignedReason string
+	ProgrammedFalseReasons  []string
+	AddressRequirements     []GatewayAddressRequirement
+	// MatchStatusAddresses replaces entry matching for implicit address selection.
+	MatchStatusAddresses func([]gatewayv1.GatewayStatusAddress) bool
+}
+
+// GatewayMustHaveStatus waits for one of the complete status requirements to
+// match a single fresh Gateway read.
+func GatewayMustHaveStatus(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, gwNN types.NamespacedName, description string, requirements ...GatewayStatusRequirement) {
 	t.Helper()
-	GatewayMustHaveLatestConditions(t, c, timeoutConfig, gwNN)
-	GatewayMustHaveCondition(t, c, timeoutConfig, gwNN, metav1.Condition{
-		Type:   string(gatewayv1.GatewayConditionAddressesAssigned),
-		Status: status,
-		Reason: reason,
+	require.NotEmpty(t, requirements, "at least one acceptable Gateway status is required")
+	for _, requirement := range requirements {
+		if requirement.MatchStatusAddresses == nil {
+			for _, addressRequirement := range requirement.AddressRequirements {
+				require.NotNil(t, addressRequirement.Match, "GatewayAddressRequirement.Match is required")
+			}
+		}
+	}
+
+	// Keep the combined wait at least as long as each existing relevant timeout.
+	timeout := max(timeoutConfig.GatewayMustHaveAddress, timeoutConfig.GatewayMustHaveCondition, timeoutConfig.LatestObservedGenerationSet)
+
+	var lastStatus string
+	waitErr := wait.PollUntilContextTimeout(t.Context(), timeoutConfig.DefaultPollInterval, timeout, true, func(ctx context.Context) (bool, error) {
+		current, err := getGatewayStatus(ctx, t, c, GatewayRef{NamespacedName: gwNN})
+		if current == nil {
+			if err == nil {
+				lastStatus = "Gateway conditions have stale observedGeneration"
+			}
+			return false, err
+		}
+
+		lastStatus = fmt.Sprintf("conditions=%v, addresses=%v", current.Status.Conditions, current.Status.Addresses)
+		return slices.ContainsFunc(requirements, func(requirement GatewayStatusRequirement) bool {
+			return gatewayStatusMatches(current, requirement)
+		}), nil
 	})
+	require.NoErrorf(t, waitErr, "error waiting for Gateway %s to satisfy %s; last status: %s", gwNN, description, lastStatus)
 }
 
-// GatewayMustHaveConditionReasonIn waits for the Gateway to have a condition of
-// the given type and status, observed at the current generation, with one of
-// reasons. It returns the reason found.
-func GatewayMustHaveConditionReasonIn(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, gwNN types.NamespacedName, conditionType gatewayv1.GatewayConditionType, status metav1.ConditionStatus, reasons ...string) string {
-	t.Helper()
-	var reason string
-	require.Eventually(t, func() bool {
-		var gateway gatewayv1.Gateway
-		if c.Get(t.Context(), gwNN, &gateway) != nil {
+func gatewayStatusMatches(gateway *gatewayv1.Gateway, requirement GatewayStatusRequirement) bool {
+	assigned := meta.FindStatusCondition(gateway.Status.Conditions, string(gatewayv1.GatewayConditionAddressesAssigned))
+	if assigned == nil || assigned.Status != requirement.AddressesAssignedStatus || assigned.Reason != requirement.AddressesAssignedReason {
+		return false
+	}
+	if len(requirement.ProgrammedFalseReasons) > 0 {
+		programmed := meta.FindStatusCondition(gateway.Status.Conditions, string(gatewayv1.GatewayConditionProgrammed))
+		if programmed == nil || programmed.Status != metav1.ConditionFalse || !slices.Contains(requirement.ProgrammedFalseReasons, programmed.Reason) {
 			return false
-		}
-		condition := meta.FindStatusCondition(gateway.Status.Conditions, string(conditionType))
-		if condition == nil || condition.ObservedGeneration != gateway.Generation || condition.Status != status || !slices.Contains(reasons, condition.Reason) {
-			return false
-		}
-		reason = condition.Reason
-		return true
-	}, timeoutConfig.GatewayMustHaveCondition, timeoutConfig.DefaultPollInterval,
-		"Gateway %s must have %s=%s with one of the reasons %v", gwNN, conditionType, status, reasons)
-	return reason
-}
-
-// GatewayMustNotBeProgrammedForAddresses waits for Programmed=False with reason
-// AddressNotAssigned or AddressNotUsable; either is valid when a static address
-// cannot meet its routability.
-func GatewayMustNotBeProgrammedForAddresses(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, gwNN types.NamespacedName) {
-	t.Helper()
-	GatewayMustHaveConditionReasonIn(t, c, timeoutConfig, gwNN, gatewayv1.GatewayConditionProgrammed, metav1.ConditionFalse,
-		string(gatewayv1.GatewayReasonAddressNotAssigned), string(gatewayv1.GatewayReasonAddressNotUsable))
-}
-
-// GatewayMustHaveStatusAddresses waits for the Gateway's status addresses to
-// match accepts, as addressesMatchEntries defines, and returns the Gateway.
-func GatewayMustHaveStatusAddresses(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, gwNN types.NamespacedName, description string, accepts ...func(gatewayv1.GatewayStatusAddress) bool) gatewayv1.Gateway {
-	t.Helper()
-	var gateway gatewayv1.Gateway
-	require.Eventually(t, func() bool {
-		return c.Get(t.Context(), gwNN, &gateway) == nil && addressesMatchEntries(gateway.Status.Addresses, accepts...)
-	}, timeoutConfig.GatewayMustHaveAddress, timeoutConfig.DefaultPollInterval, description)
-	return gateway
-}
-
-// addressesMatchEntries reports whether addresses can be assigned to entries,
-// accepts[i] matching entry i, with one address per entry or one per IP family.
-func addressesMatchEntries(addresses []gatewayv1.GatewayStatusAddress, accepts ...func(gatewayv1.GatewayStatusAddress) bool) bool {
-	families := make([]int, len(addresses))
-	seen := map[netip.Addr]bool{}
-	for i, address := range addresses {
-		if address.Type != nil && *address.Type != gatewayv1.IPAddressType {
-			return false
-		}
-		ip, err := netip.ParseAddr(address.Value)
-		if err != nil || seen[ip] {
-			return false
-		}
-		seen[ip] = true
-		if ip.Is4() {
-			families[i] = 1
 		}
 	}
-	used := make([][2]bool, len(accepts))
+	if requirement.MatchStatusAddresses != nil {
+		return requirement.MatchStatusAddresses(gateway.Status.Addresses)
+	}
+	return addressesMatchEntries(gateway.Status.Addresses, requirement.AddressRequirements...)
+}
+
+func addressFamilyMask(address netip.Addr) uint8 {
+	if address.Is4() {
+		return 1
+	}
+	return 2
+}
+
+// addressesMatchEntries reports whether addresses can be assigned to each entry.
+func addressesMatchEntries(addresses []gatewayv1.GatewayStatusAddress, requirements ...GatewayAddressRequirement) bool {
+	if len(requirements) == 0 {
+		return len(addresses) == 0
+	}
+
+	requiredFamilies := make([]uint8, len(requirements))
+	for entry, requirement := range requirements {
+		if requirement.Match == nil {
+			return false
+		}
+		for _, prefix := range requirement.RequiredFamilies {
+			if !prefix.IsValid() {
+				return false
+			}
+			requiredFamilies[entry] |= addressFamilyMask(prefix.Addr())
+		}
+	}
+
+	families := make([]uint8, len(addresses))
+	seen := make(map[netip.Addr]struct{}, len(addresses))
+	for i, address := range addresses {
+		ip, err := netip.ParseAddr(address.Value)
+		if err != nil || (address.Type != nil && *address.Type != gatewayv1.IPAddressType) {
+			return false
+		}
+		if _, duplicate := seen[ip]; duplicate {
+			return false
+		}
+		seen[ip] = struct{}{}
+		families[i] = addressFamilyMask(ip)
+	}
+	used := make([]uint8, len(requirements))
 	var assign func(i int) bool
 	assign = func(i int) bool {
 		if i == len(addresses) {
-			for _, u := range used {
-				if !u[0] && !u[1] {
+			for entry, required := range requiredFamilies {
+				if (required == 0 && used[entry] == 0) || (required != 0 && used[entry] != required) {
 					return false
 				}
 			}
 			return true
 		}
-		for entry, accept := range accepts {
-			if used[entry][families[i]] || !accept(addresses[i]) {
+		for entry, requirement := range requirements {
+			family := families[i]
+			if used[entry]&family != 0 ||
+				(requiredFamilies[entry] != 0 && requiredFamilies[entry]&family == 0) ||
+				!requirement.Match(addresses[i]) {
 				continue
 			}
-			used[entry][families[i]] = true
+			used[entry] |= family
 			if assign(i + 1) {
 				return true
 			}
-			used[entry][families[i]] = false
+			used[entry] &^= family
 		}
 		return false
 	}

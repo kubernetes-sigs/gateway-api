@@ -19,9 +19,7 @@ package tests
 import (
 	"testing"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/utils/ptr"
 
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
@@ -47,16 +45,17 @@ var GatewayAddressRoutabilityClusterMixed = suite.ConformanceTest{
 	Parallel: true,
 	Test: func(t *testing.T, s *suite.ConformanceTestSuite) {
 		gwNN := types.NamespacedName{Name: "gateway-routability-cluster-mixed", Namespace: suite.InfrastructureNamespace}
-		kubernetes.GatewayMustHaveAddressesAssigned(t, s.Client, s.TimeoutConfig, gwNN, metav1.ConditionTrue, string(v1.GatewayReasonAddressesAssigned))
 		serviceCIDRs := kubernetes.ServiceCIDRPrefixes(t, s.Clientset, s.ServiceCIDRs)
 
 		isCluster := func(address v1.GatewayStatusAddress) bool {
-			return ptr.Equal(address.Routability, ptr.To(v1.GatewayAddressRoutabilityCluster)) &&
-				kubernetes.AddressInPrefixes(address.Value, serviceCIDRs)
+			return kubernetes.GatewayAddressMatchesRoutability(address, v1.GatewayAddressRoutabilityCluster, serviceCIDRs)
 		}
-		isEmptyOrCluster := func(address v1.GatewayStatusAddress) bool {
-			return ptr.Equal(address.Routability, ptr.To(v1.GatewayAddressRoutabilityDefault)) || isCluster(address)
-		}
-		kubernetes.GatewayMustHaveStatusAddresses(t, s.Client, s.TimeoutConfig, gwNN, "waiting for mixed Gateway address routability", isEmptyOrCluster, isCluster)
+		kubernetes.GatewayMustHaveStatus(t, s.Client, s.TimeoutConfig, gwNN, "waiting for mixed Gateway address routability",
+			gatewayAddressesAssigned(
+				kubernetes.GatewayAddressRequirement{Match: func(address v1.GatewayStatusAddress) bool {
+					return kubernetes.GatewayAddressMatchesDefault(address, true, serviceCIDRs)
+				}},
+				kubernetes.GatewayAddressRequirement{Match: isCluster, RequiredFamilies: serviceCIDRs},
+			))
 	},
 }

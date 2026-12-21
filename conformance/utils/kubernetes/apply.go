@@ -89,23 +89,9 @@ func (a Applier) prepareGateway(t *testing.T, uObj *unstructured.Unstructured) {
 	addresses, _, err := unstructured.NestedSlice(uObj.Object, "spec", "addresses")
 	require.NoError(t, err, "error retrieving spec.addresses on Gateway %s/%s", ns, name)
 
-	// for tests which have placeholders for static gateway addresses we will
-	// inject real addresses from the address pools the caller provided.
+	// Expand each placeholder in place using its configured address pool.
+	// Preserve the placeholder's routability and leave other entries unchanged.
 	if len(addresses) > 0 {
-		// this is a hack because we don't have any other great way to inject custom
-		// values into the test YAML at the time of writing: Gateways that include
-		// addresses with one of the placeholder values defined above indicate that
-		// they expect the caller of the test suite to have provided relevant
-		// addresses (usable, or unusable ones) in the test suite, and those
-		// addresses will be injected into the Gateway and the placeholders removed.
-		//
-		// A special "test/fake-invalid-type" can be provided as well in the test to
-		// explicitly trigger a failure to support a type. If an implementation ever
-		// comes along actually trying to support that type, I'm going to be very
-		// cranky.
-		//
-		// Note: I would really love to find a better way to do this kind of
-		// thing in the future.
 		pools := map[string][]gatewayv1.GatewaySpecAddress{
 			usableAddressesPlaceholder:          a.UsableNetworkAddresses,
 			unusableAddressesPlaceholder:        a.UnusableNetworkAddresses,

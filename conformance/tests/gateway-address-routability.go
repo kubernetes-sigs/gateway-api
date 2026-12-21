@@ -34,6 +34,14 @@ func init() {
 	ConformanceTests = append(ConformanceTests, GatewayAddressRoutability, GatewayAddressRoutabilityClusterClaimsBase)
 }
 
+func gatewayAddressesAssigned(requirements ...kubernetes.GatewayAddressRequirement) kubernetes.GatewayStatusRequirement {
+	return kubernetes.GatewayStatusRequirement{
+		AddressesAssignedStatus: metav1.ConditionTrue,
+		AddressesAssignedReason: string(v1.GatewayReasonAddressesAssigned),
+		AddressRequirements:     requirements,
+	}
+}
+
 var GatewayAddressRoutabilityClusterClaimsBase = suite.ConformanceTest{
 	ShortName:   "GatewayAddressRoutabilityClusterClaimsBase",
 	Description: "A GatewayClass claiming Cluster address routability should also claim base address routability.",
@@ -60,7 +68,6 @@ var GatewayAddressRoutability = suite.ConformanceTest{
 	Parallel: true,
 	Test: func(t *testing.T, s *suite.ConformanceTestSuite) {
 		clusterClaimed := s.SupportedFeatures.Has(features.SupportGatewayAddressRoutabilityCluster)
-		var serviceCIDRs []netip.Prefix
 		for _, tc := range []struct {
 			name             string
 			exactRoutability string
@@ -72,60 +79,53 @@ var GatewayAddressRoutability = suite.ConformanceTest{
 			{name: "gateway-routability-default"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				var serviceCIDRs []netip.Prefix
+				matchesDefault := func(address v1.GatewayStatusAddress) bool {
+					if clusterClaimed && serviceCIDRs == nil && address.Routability != nil &&
+						*address.Routability == v1.GatewayAddressRoutabilityCluster {
+						serviceCIDRs = kubernetes.ServiceCIDRPrefixes(t, s.Clientset, s.ServiceCIDRs)
+					}
+					return kubernetes.GatewayAddressMatchesDefault(address, clusterClaimed, serviceCIDRs)
+				}
 				gwNN := types.NamespacedName{Name: tc.name, Namespace: suite.InfrastructureNamespace}
-				kubernetes.GatewayMustHaveAddressesAssigned(t, s.Client, s.TimeoutConfig, gwNN, metav1.ConditionTrue, string(v1.GatewayReasonAddressesAssigned))
-
-				var gateway v1.Gateway
-				if tc.explicitAddress {
-					gateway = kubernetes.GatewayMustHaveStatusAddresses(t, s.Client, s.TimeoutConfig, gwNN, "waiting for Gateway address routability",
-						func(address v1.GatewayStatusAddress) bool {
-							return address.Routability != nil && (tc.exactRoutability == "" || string(*address.Routability) == tc.exactRoutability)
-						})
+				requirement := gatewayAddressesAssigned()
+				if tc.exactRoutability != "" {
+					requirement.AddressRequirements = []kubernetes.GatewayAddressRequirement{{
+						Match: func(address v1.GatewayStatusAddress) bool {
+							return address.Routability != nil && string(*address.Routability) == tc.exactRoutability
+						},
+					}}
+				} else if tc.explicitAddress {
+					requirement.AddressRequirements = []kubernetes.GatewayAddressRequirement{{Match: matchesDefault}}
 				} else {
-					require.Eventually(t, func() bool {
-						if s.Client.Get(t.Context(), gwNN, &gateway) != nil {
+					requirement.MatchStatusAddresses = func(addresses []v1.GatewayStatusAddress) bool {
+						if len(addresses) == 0 {
 							return false
 						}
-						for _, address := range gateway.Status.Addresses {
+						for _, address := range addresses {
 							if address.Routability == nil {
 								return false
 							}
+							if address.Type != nil && *address.Type != v1.IPAddressType {
+								continue
+							}
+							if !matchesDefault(address) {
+								return false
+							}
 						}
-						return len(gateway.Status.Addresses) > 0
-					}, s.TimeoutConfig.GatewayMustHaveAddress, s.TimeoutConfig.DefaultPollInterval, "waiting for Gateway address routability")
-				}
-				if tc.exactRoutability != "" {
-					return
-				}
-
-				for _, address := range gateway.Status.Addresses {
-					if address.Type != nil && *address.Type != v1.IPAddressType {
-						continue // Non-IP routability is implementation-specific.
-					}
-					switch *address.Routability {
-					case v1.GatewayAddressRoutabilityDefault:
-					case v1.GatewayAddressRoutabilityCluster:
-						require.True(t, clusterClaimed, "Gateway reports Cluster routability without claiming %q", features.SupportGatewayAddressRoutabilityCluster)
-						if serviceCIDRs == nil {
-							serviceCIDRs = kubernetes.ServiceCIDRPrefixes(t, s.Clientset, s.ServiceCIDRs)
-						}
-						require.True(t, kubernetes.AddressInPrefixes(address.Value, serviceCIDRs), "reported Cluster address %q is not in a ServiceCIDR", address.Value)
-					default:
-						require.Failf(t, "unexpected status routability", "Gateway reported unsupported routability %q", *address.Routability)
+						return true
 					}
 				}
+				kubernetes.GatewayMustHaveStatus(t, s.Client, s.TimeoutConfig, gwNN, "waiting for Gateway address routability", requirement)
 			})
 		}
 
 		unsupported := types.NamespacedName{Name: "gateway-routability-unsupported", Namespace: suite.InfrastructureNamespace}
-		kubernetes.GatewayMustHaveAddressesAssigned(t, s.Client, s.TimeoutConfig, unsupported, metav1.ConditionFalse, string(v1.GatewayReasonAddressesNotAssigned))
-		kubernetes.GatewayMustHaveCondition(t, s.Client, s.TimeoutConfig, unsupported, metav1.Condition{
-			Type:   string(v1.GatewayConditionProgrammed),
-			Status: metav1.ConditionFalse,
-			Reason: string(v1.GatewayReasonAddressNotAssigned),
-		})
-		var gateway v1.Gateway
-		require.NoError(t, s.Client.Get(t.Context(), unsupported, &gateway))
-		require.Empty(t, gateway.Status.Addresses, "unsupported routability must not be assigned")
+		kubernetes.GatewayMustHaveStatus(t, s.Client, s.TimeoutConfig, unsupported, "waiting for unsupported routability to remain unassigned",
+			kubernetes.GatewayStatusRequirement{
+				AddressesAssignedStatus: metav1.ConditionFalse,
+				AddressesAssignedReason: string(v1.GatewayReasonAddressesNotAssigned),
+				ProgrammedFalseReasons:  []string{string(v1.GatewayReasonAddressNotAssigned)},
+			})
 	},
 }
