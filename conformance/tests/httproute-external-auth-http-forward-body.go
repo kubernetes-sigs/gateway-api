@@ -64,12 +64,10 @@ var HTTPRouteExternalAuthHTTPForwardBody = confsuite.ConformanceTest{
 					Body:   "0123456789",
 				},
 				ExpectedRequest: &http.ExpectedRequest{
-					Request: http.Request{
-						Method: "POST",
-						Path:   "/http/allowed/forward-body",
-						Headers: map[string]string{
-							"X-Auth-Received-Body-Size": "10",
-						},
+					Method: "POST",
+					Path:   "/http/allowed/forward-body",
+					Headers: map[string]string{
+						"X-Auth-Received-Body-Size": "10",
 					},
 				},
 				Backend:   confsuite.InfraBackendServiceNameV1,
@@ -93,12 +91,10 @@ var HTTPRouteExternalAuthHTTPForwardBody = confsuite.ConformanceTest{
 					Body:   strings.Repeat("x", 200),
 				},
 				ExpectedRequest: &http.ExpectedRequest{
-					Request: http.Request{
-						Method: "POST",
-						Path:   "/http/allowed/forward-body-zero",
-						Headers: map[string]string{
-							"X-Auth-Received-Body-Size": "0",
-						},
+					Method: "POST",
+					Path:   "/http/allowed/forward-body-zero",
+					Headers: map[string]string{
+						"X-Auth-Received-Body-Size": "0",
 					},
 				},
 				Backend:   confsuite.InfraBackendServiceNameV1,

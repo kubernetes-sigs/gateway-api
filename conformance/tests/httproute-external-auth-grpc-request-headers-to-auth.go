@@ -58,11 +58,9 @@ var HTTPRouteExternalAuthGRPCRequestHeadersToAuth = confsuite.ConformanceTest{
 					},
 				},
 				ExpectedRequest: &http.ExpectedRequest{
-					Request: http.Request{
-						Path: "/grpc/allowed",
-						Headers: map[string]string{
-							"X-Auth-Received-Test-Header": "hello",
-						},
+					Path: "/grpc/allowed",
+					Headers: map[string]string{
+						"X-Auth-Received-Test-Header": "hello",
 					},
 				},
 				Backend:   confsuite.InfraBackendServiceNameV1,

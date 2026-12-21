@@ -55,9 +55,7 @@ var HTTPRouteExternalAuthGRPC = confsuite.ConformanceTest{
 					Path: "/grpc/allowed",
 				},
 				ExpectedRequest: &http.ExpectedRequest{
-					Request: http.Request{
-						Path: "/grpc/allowed",
-					},
+					Path: "/grpc/allowed",
 				},
 				Backend:   confsuite.InfraBackendServiceNameV1,
 				Namespace: ns,

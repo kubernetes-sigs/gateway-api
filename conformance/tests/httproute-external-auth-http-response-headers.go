@@ -55,11 +55,9 @@ var HTTPRouteExternalAuthHTTPResponseHeaders = confsuite.ConformanceTest{
 					Path: "/http/allowed",
 				},
 				ExpectedRequest: &http.ExpectedRequest{
-					Request: http.Request{
-						Path: "/http/allowed",
-						Headers: map[string]string{
-							"X-User-Id": "42",
-						},
+					Path: "/http/allowed",
+					Headers: map[string]string{
+						"X-User-Id": "42",
 					},
 				},
 				Backend:   confsuite.InfraBackendServiceNameV1,

@@ -55,11 +55,9 @@ var HTTPRouteExternalAuthGRPCResponseHeaders = confsuite.ConformanceTest{
 					Path: "/grpc/allowed/upstream",
 				},
 				ExpectedRequest: &http.ExpectedRequest{
-					Request: http.Request{
-						Path: "/grpc/allowed/upstream",
-						Headers: map[string]string{
-							"X-User-Id": "42",
-						},
+					Path: "/grpc/allowed/upstream",
+					Headers: map[string]string{
+						"X-User-Id": "42",
 					},
 				},
 				Backend:   confsuite.InfraBackendServiceNameV1,

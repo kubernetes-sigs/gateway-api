@@ -55,9 +55,7 @@ var HTTPRouteExternalAuthHTTP = confsuite.ConformanceTest{
 					Path: "/http/allowed",
 				},
 				ExpectedRequest: &http.ExpectedRequest{
-					Request: http.Request{
-						Path: "/http/allowed",
-					},
+					Path: "/http/allowed",
 				},
 				Backend:   confsuite.InfraBackendServiceNameV1,
 				Namespace: ns,

@@ -58,11 +58,9 @@ var HTTPRouteExternalAuthHTTPRequestHeadersToAuth = confsuite.ConformanceTest{
 					},
 				},
 				ExpectedRequest: &http.ExpectedRequest{
-					Request: http.Request{
-						Path: "/http/allowed",
-						Headers: map[string]string{
-							"X-Auth-Received-Test-Header": "hello",
-						},
+					Path: "/http/allowed",
+					Headers: map[string]string{
+						"X-Auth-Received-Test-Header": "hello",
 					},
 				},
 				Backend:   confsuite.InfraBackendServiceNameV1,
