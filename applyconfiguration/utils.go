@@ -22,6 +22,7 @@ import (
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	managedfields "k8s.io/apimachinery/pkg/util/managedfields"
+	inferencev1 "sigs.k8s.io/gateway-api/apis/ai/inference/v1"
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	v1alpha2 "sigs.k8s.io/gateway-api/apis/v1alpha2"
 	v1alpha3 "sigs.k8s.io/gateway-api/apis/v1alpha3"
@@ -32,6 +33,7 @@ import (
 	apisv1alpha3 "sigs.k8s.io/gateway-api/applyconfiguration/apis/v1alpha3"
 	apisv1beta1 "sigs.k8s.io/gateway-api/applyconfiguration/apis/v1beta1"
 	apisxv1alpha1 "sigs.k8s.io/gateway-api/applyconfiguration/apisx/v1alpha1"
+	applyconfigurationinferencev1 "sigs.k8s.io/gateway-api/applyconfiguration/inference/v1"
 	internal "sigs.k8s.io/gateway-api/applyconfiguration/internal"
 )
 
@@ -342,6 +344,24 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		return &apisxv1alpha1.XMeshApplyConfiguration{}
 	case v1alpha1.SchemeGroupVersion.WithKind("XTelemetryPolicy"):
 		return &apisxv1alpha1.XTelemetryPolicyApplyConfiguration{}
+
+		// Group=inference.networking.k8s.io, Version=v1
+	case inferencev1.SchemeGroupVersion.WithKind("EndpointPickerRef"):
+		return &applyconfigurationinferencev1.EndpointPickerRefApplyConfiguration{}
+	case inferencev1.SchemeGroupVersion.WithKind("InferencePool"):
+		return &applyconfigurationinferencev1.InferencePoolApplyConfiguration{}
+	case inferencev1.SchemeGroupVersion.WithKind("InferencePoolSpec"):
+		return &applyconfigurationinferencev1.InferencePoolSpecApplyConfiguration{}
+	case inferencev1.SchemeGroupVersion.WithKind("InferencePoolStatus"):
+		return &applyconfigurationinferencev1.InferencePoolStatusApplyConfiguration{}
+	case inferencev1.SchemeGroupVersion.WithKind("LabelSelector"):
+		return &applyconfigurationinferencev1.LabelSelectorApplyConfiguration{}
+	case inferencev1.SchemeGroupVersion.WithKind("ParentReference"):
+		return &applyconfigurationinferencev1.ParentReferenceApplyConfiguration{}
+	case inferencev1.SchemeGroupVersion.WithKind("ParentStatus"):
+		return &applyconfigurationinferencev1.ParentStatusApplyConfiguration{}
+	case inferencev1.SchemeGroupVersion.WithKind("Port"):
+		return &applyconfigurationinferencev1.PortApplyConfiguration{}
 
 	}
 	return nil
