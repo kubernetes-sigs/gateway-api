@@ -24,7 +24,6 @@ import (
 	"github.com/stretchr/testify/require"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
@@ -70,13 +69,13 @@ var TCPRouteMultipleRoutesAttachment = confsuite.ConformanceTest{
 				CommonRouteSpec: gatewayv1.CommonRouteSpec{
 					ParentRefs: []gatewayv1.ParentReference{{
 						Name:        gatewayv1.ObjectName(gwNN.Name),
-						SectionName: ptr.To(gatewayv1.SectionName("tcp")),
+						SectionName: new(gatewayv1.SectionName("tcp")),
 					}},
 				},
 				Rules: []gatewayv1.TCPRouteRule{{
 					BackendRefs: []gatewayv1.BackendRef{{
 						Name: gatewayv1.ObjectName("tcp-backend"),
-						Port: ptr.To(gatewayv1.PortNumber(3000)),
+						Port: new(gatewayv1.PortNumber(3000)),
 					}},
 				}},
 			},
@@ -100,7 +99,7 @@ var TCPRouteMultipleRoutesAttachment = confsuite.ConformanceTest{
 			listeners := []gatewayv1.ListenerStatus{{
 				Name: gatewayv1.SectionName("tcp"),
 				SupportedKinds: []gatewayv1.RouteGroupKind{{
-					Group: ptr.To(gatewayv1.Group(gatewayv1.GroupName)),
+					Group: new(gatewayv1.Group(gatewayv1.GroupName)),
 					Kind:  gatewayv1.Kind("TCPRoute"),
 				}},
 				Conditions: []metav1.Condition{{

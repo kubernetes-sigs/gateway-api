@@ -21,7 +21,6 @@ import (
 	"time"
 
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
@@ -84,7 +83,7 @@ var TLSRouteMultipleRoutesAttachmentSameHostnameIntersection = confsuite.Conform
 					Rules: []gatewayv1.TLSRouteRule{{
 						BackendRefs: []gatewayv1.BackendRef{{
 							Name: gatewayv1.ObjectName("tls-backend-2"),
-							Port: ptr.To(gatewayv1.PortNumber(443)),
+							Port: new(gatewayv1.PortNumber(443)),
 						}},
 					}},
 				},
@@ -125,7 +124,7 @@ var TLSRouteMultipleRoutesAttachmentSameHostnameIntersection = confsuite.Conform
 					Rules: []gatewayv1.TLSRouteRule{{
 						BackendRefs: []gatewayv1.BackendRef{{
 							Name: gatewayv1.ObjectName("tls-backend-2"),
-							Port: ptr.To(gatewayv1.PortNumber(443)),
+							Port: new(gatewayv1.PortNumber(443)),
 						}},
 					}},
 				},

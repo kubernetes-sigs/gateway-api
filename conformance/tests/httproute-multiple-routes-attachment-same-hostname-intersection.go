@@ -21,7 +21,6 @@ import (
 	"time"
 
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
@@ -74,7 +73,7 @@ var HTTPRouteMultipleRoutesAttachmentSameHostnameIntersection = confsuite.Confor
 					Rules: []gatewayv1.HTTPRouteRule{{
 						BackendRefs: []gatewayv1.HTTPBackendRef{{
 							Name: gatewayv1.ObjectName(confsuite.InfraBackendServiceNameV2),
-							Port: ptr.To(gatewayv1.PortNumber(8080)),
+							Port: new(gatewayv1.PortNumber(8080)),
 						}},
 					}},
 				},
@@ -118,13 +117,13 @@ var HTTPRouteMultipleRoutesAttachmentSameHostnameIntersection = confsuite.Confor
 					Rules: []gatewayv1.HTTPRouteRule{{
 						Matches: []gatewayv1.HTTPRouteMatch{{
 							Path: &gatewayv1.HTTPPathMatch{
-								Type:  ptr.To(gatewayv1.PathMatchPathPrefix),
+								Type:  new(gatewayv1.PathMatchPathPrefix),
 								Value: new("/path"),
 							},
 						}},
 						BackendRefs: []gatewayv1.HTTPBackendRef{{
 							Name: gatewayv1.ObjectName(confsuite.InfraBackendServiceNameV2),
-							Port: ptr.To(gatewayv1.PortNumber(8080)),
+							Port: new(gatewayv1.PortNumber(8080)),
 						}},
 					}},
 				},
@@ -167,18 +166,18 @@ var HTTPRouteMultipleRoutesAttachmentSameHostnameIntersection = confsuite.Confor
 					Rules: []gatewayv1.HTTPRouteRule{{
 						Matches: []gatewayv1.HTTPRouteMatch{{
 							Path: &gatewayv1.HTTPPathMatch{
-								Type:  ptr.To(gatewayv1.PathMatchPathPrefix),
+								Type:  new(gatewayv1.PathMatchPathPrefix),
 								Value: new("/path"),
 							},
 							Headers: []gatewayv1.HTTPHeaderMatch{{
-								Type:  ptr.To(gatewayv1.HeaderMatchExact),
+								Type:  new(gatewayv1.HeaderMatchExact),
 								Name:  "Header-A",
 								Value: "A",
 							}},
 						}},
 						BackendRefs: []gatewayv1.HTTPBackendRef{{
 							Name: gatewayv1.ObjectName(confsuite.InfraBackendServiceNameV2),
-							Port: ptr.To(gatewayv1.PortNumber(8080)),
+							Port: new(gatewayv1.PortNumber(8080)),
 						}},
 					}},
 				},
@@ -227,7 +226,7 @@ var HTTPRouteMultipleRoutesAttachmentSameHostnameIntersection = confsuite.Confor
 					Rules: []gatewayv1.HTTPRouteRule{{
 						BackendRefs: []gatewayv1.HTTPBackendRef{{
 							Name: gatewayv1.ObjectName(confsuite.InfraBackendServiceNameV2),
-							Port: ptr.To(gatewayv1.PortNumber(8080)),
+							Port: new(gatewayv1.PortNumber(8080)),
 						}},
 					}},
 				},
@@ -271,13 +270,13 @@ var HTTPRouteMultipleRoutesAttachmentSameHostnameIntersection = confsuite.Confor
 					Rules: []gatewayv1.HTTPRouteRule{{
 						Matches: []gatewayv1.HTTPRouteMatch{{
 							Path: &gatewayv1.HTTPPathMatch{
-								Type:  ptr.To(gatewayv1.PathMatchPathPrefix),
+								Type:  new(gatewayv1.PathMatchPathPrefix),
 								Value: new("/path"),
 							},
 						}},
 						BackendRefs: []gatewayv1.HTTPBackendRef{{
 							Name: gatewayv1.ObjectName(confsuite.InfraBackendServiceNameV2),
-							Port: ptr.To(gatewayv1.PortNumber(8080)),
+							Port: new(gatewayv1.PortNumber(8080)),
 						}},
 					}},
 				},
@@ -320,18 +319,18 @@ var HTTPRouteMultipleRoutesAttachmentSameHostnameIntersection = confsuite.Confor
 					Rules: []gatewayv1.HTTPRouteRule{{
 						Matches: []gatewayv1.HTTPRouteMatch{{
 							Path: &gatewayv1.HTTPPathMatch{
-								Type:  ptr.To(gatewayv1.PathMatchPathPrefix),
+								Type:  new(gatewayv1.PathMatchPathPrefix),
 								Value: new("/path"),
 							},
 							Headers: []gatewayv1.HTTPHeaderMatch{{
-								Type:  ptr.To(gatewayv1.HeaderMatchExact),
+								Type:  new(gatewayv1.HeaderMatchExact),
 								Name:  "Header-A",
 								Value: "A",
 							}},
 						}},
 						BackendRefs: []gatewayv1.HTTPBackendRef{{
 							Name: gatewayv1.ObjectName(confsuite.InfraBackendServiceNameV2),
-							Port: ptr.To(gatewayv1.PortNumber(8080)),
+							Port: new(gatewayv1.PortNumber(8080)),
 						}},
 					}},
 				},
