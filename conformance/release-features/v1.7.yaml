@@ -21,6 +21,9 @@ experimental:
 - GatewayAddressRoutabilityCluster
 - GatewayListenerFilters
 - HTTPRouteDestinationPortMatching
+- HTTPRouteExternalAuth
+- HTTPRouteExternalAuthForwardBody
+- HTTPRouteExternalAuthHTTP
 standard:
 - BackendTLSPolicy
 - BackendTLSPolicySANValidation
