@@ -1,21 +1,23 @@
 <script>
-  function forceExpandSidebar() {
-    // 1. For newer Docsy versions: the checkboxes do not have a specific class
-    document.querySelectorAll('.td-sidebar-nav input[type="checkbox"]').forEach(function(checkbox) {
-      checkbox.checked = true;
-    });
-
-    // 2. For older Docsy versions using Bootstrap collapse
-    document.querySelectorAll('.td-sidebar-nav ul.collapse').forEach(function(ul) {
-      ul.classList.add('show');
-    });
-    document.querySelectorAll('.td-sidebar-nav [data-bs-toggle="collapse"], .td-sidebar-nav [data-toggle="collapse"]').forEach(function(a) {
-      a.classList.remove('collapsed');
-      a.setAttribute('aria-expanded', 'true');
+  // Expand only the sidebar folders on the path to the current page,
+  // instead of force-opening every folder (which makes /guides/ a wall of links).
+  function expandActivePath() {
+    var nav = document.querySelector('.td-sidebar-nav');
+    if (!nav) return;
+    nav.querySelectorAll('a.active, li.active-path, ul.active-path').forEach(function(el) {
+      for (var n = el; n && n !== nav; n = n.parentElement) {
+        if (n.tagName === 'LI') {
+          var cb = n.querySelector(':scope > input[type="checkbox"]');
+          if (cb) cb.checked = true;
+        }
+        if (n.tagName === 'UL' && n.classList.contains('collapse')) {
+          n.classList.add('show');
+        }
+      }
     });
   }
-  
-  // Run immediately and also on load to ensure it overrides Bootstrap 5's auto-initialization
-  forceExpandSidebar();
-  window.addEventListener('load', forceExpandSidebar);
+
+  // Run immediately and on load to override Bootstrap 5's auto-initialization
+  expandActivePath();
+  window.addEventListener('load', expandActivePath);
 </script>
