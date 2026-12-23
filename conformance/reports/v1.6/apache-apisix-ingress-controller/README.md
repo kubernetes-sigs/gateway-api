@@ -69,20 +69,3 @@ They need `docker`, `kubectl`, `kind` and `go`.
 
 The submitted reports were produced by the project's CI from the 2.3.0 tag, in
 [this run](https://github.com/apache/apisix-ingress-controller/actions/runs/51006384582).
-
-### Data planes
-
-The controller does not deploy data planes. A Gateway is bound to the APISIX
-instance it configures through a `GatewayProxy` resource referenced from
-`spec.infrastructure.parametersRef`. The suite creates Gateways without one and
-expects each of them to be independent, so the test setup deploys one APISIX
-instance and one `GatewayProxy` per Gateway and binds them, the same way a user
-isolates Gateways. Each data plane lives in its own namespace and is removed
-together with its Gateway.
-
-### Skipped tests
-
-`HTTPRouteRedirectPortAndScheme` (Extended) is skipped in both modes, so the
-`GATEWAY-HTTP` extended result is `partial`. All Core tests of the
-`GATEWAY-HTTP`, `GATEWAY-GRPC` and `GATEWAY-TLS` profiles run and pass,
-including TLSRoute in `Passthrough` mode.
