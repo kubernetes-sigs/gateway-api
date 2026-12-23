@@ -777,37 +777,38 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: udp-echo
+  name: udp-backend-v1
   namespace: gateway-conformance-infra
   labels:
-    app: udp
+    app: udp-backend-v1
 spec:
+  selector:
+    app: udp-backend-v1
   ports:
-    - name: udp-echo
+    - name: udp
       protocol: UDP
       port: 8080
       targetPort: 8080
-  selector:
-    app: udp
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: udp-echo
+  name: udp-backend-v1
   namespace: gateway-conformance-infra
   labels:
-    app: udp
+    app: udp-backend-v1
 spec:
+  replicas: 1
   selector:
     matchLabels:
-      app: udp
+      app: udp-backend-v1
   template:
     metadata:
       labels:
-        app: udp
+        app: udp-backend-v1
     spec:
       containers:
-        - name: udp-echo
+        - name: udp-backend
           image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.4.0
           imagePullPolicy: IfNotPresent
           env:
@@ -822,10 +823,127 @@ spec:
                 fieldRef:
                   fieldPath: metadata.namespace
             - name: SERVICE_NAME
-              value: udp-echo
+              value: udp-backend-v1
           ports:
             - containerPort: 8080
               protocol: UDP
+          resources:
+            requests:
+              cpu: 10m
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udp-backend-v2
+  namespace: gateway-conformance-infra
+  labels:
+    app: udp-backend-v2
+spec:
+  selector:
+    app: udp-backend-v2
+  ports:
+    - name: udp
+      protocol: UDP
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udp-backend-v2
+  namespace: gateway-conformance-infra
+  labels:
+    app: udp-backend-v2
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udp-backend-v2
+  template:
+    metadata:
+      labels:
+        app: udp-backend-v2
+    spec:
+      containers:
+        - name: udp-backend
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.4.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: UDP_ECHO_SERVER
+              value: "1"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: SERVICE_NAME
+              value: udp-backend-v2
+          ports:
+            - containerPort: 8080
+              protocol: UDP
+          resources:
+            requests:
+              cpu: 10m
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udp-backend-v3
+  namespace: gateway-conformance-infra
+  labels:
+    app: udp-backend-v3
+spec:
+  selector:
+    app: udp-backend-v3
+  ports:
+    - name: udp
+      protocol: UDP
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udp-backend-v3
+  namespace: gateway-conformance-infra
+  labels:
+    app: udp-backend-v3
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udp-backend-v3
+  template:
+    metadata:
+      labels:
+        app: udp-backend-v3
+    spec:
+      containers:
+        - name: udp-backend
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.4.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: UDP_ECHO_SERVER
+              value: "1"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: SERVICE_NAME
+              value: udp-backend-v3
+          ports:
+            - containerPort: 8080
+              protocol: UDP
+          resources:
+            requests:
+              cpu: 10m
 ---
 apiVersion: v1
 kind: Service

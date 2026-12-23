@@ -47,7 +47,7 @@ var UDPRouteTest = confsuite.ConformanceTest{
 			gwAddr := kubernetes.GatewayAndUDPRoutesMustBeAccepted(t, suite.Client, suite.TimeoutConfig, suite.ControllerName, kubernetes.NewGatewayRef(gwNN), routeNN)
 
 			udp.ExpectEchoResponseFromBackend(t, suite.TimeoutConfig, gwAddr, udp.ExpectedResponse{
-				Service:   "udp-echo",
+				Service:   "udp-backend-v1",
 				Namespace: namespace,
 			})
 		})
