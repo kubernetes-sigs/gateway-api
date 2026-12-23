@@ -7,6 +7,7 @@ implementation:
   - https://github.com/null-variable/proxelo/issues
   organization: null-variable
   project: proxelo
+  securityContact: cth.release@gmail.com
   url: https://github.com/null-variable/proxelo
   version: v0.1.11
 kind: ConformanceReport
