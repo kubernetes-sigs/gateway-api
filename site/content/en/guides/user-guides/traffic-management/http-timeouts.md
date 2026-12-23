@@ -1,6 +1,8 @@
 ---
 title: "HTTP timeouts"
-weight: 10
+linkTitle: "Timeouts"
+weight: 4
+url: /guides/user-guides/http-timeouts/
 ---
 
 {{< details title="Extended Support Feature: HTTPRouteRequestTimeout" open="true" >}}

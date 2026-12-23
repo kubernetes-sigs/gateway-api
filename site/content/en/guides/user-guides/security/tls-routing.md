@@ -1,6 +1,8 @@
 ---
 title: "TLS routing"
-weight: 14
+linkTitle: "TLS routing"
+weight: 2
+url: /guides/user-guides/tls-routing/
 ---
 
 The [TLSRoute resource](/reference/api-types/tlsroute/) allows you to match on TLS

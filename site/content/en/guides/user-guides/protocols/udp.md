@@ -1,6 +1,8 @@
 ---
 title: "UDP routing"
-weight: 14
+linkTitle: "UDP routing"
+weight: 3
+url: /guides/user-guides/udp/
 ---
 
 Gateway API is designed to work with multiple protocols and [UDPRoute][udproute]

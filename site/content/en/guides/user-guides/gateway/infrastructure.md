@@ -1,7 +1,8 @@
 ---
 title: "Gateway infrastructure labels and annotations"
 linkTitle: "Infrastructure attributes"
-weight: 18
+weight: 3
+url: /guides/user-guides/infrastructure/
 ---
 
 {{< details title="Extended Support Feature: GatewayInfrastructurePropagation" open="true" >}}

@@ -1,7 +1,8 @@
 ---
 title: "TLS Configuration"
-linkTitle: "TLS"
-weight: 13
+linkTitle: "TLS configuration"
+weight: 1
+url: /guides/user-guides/tls/
 ---
 
 Gateway API allows for a variety of ways to configure TLS. This document lays

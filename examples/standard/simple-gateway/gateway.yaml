@@ -1,6 +1,6 @@
 #$ Used in:
 #$ - guides/getting-started/simple-gateway.md
-#$ - guides/user-guides/traffic-splitting.md
+#$ - guides/user-guides/traffic-management/traffic-splitting.md
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
