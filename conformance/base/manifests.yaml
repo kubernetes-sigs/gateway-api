@@ -559,6 +559,63 @@ spec:
               cpu: 10m
 ---
 apiVersion: v1
+kind: Service
+metadata:
+  name: udp-echo-reference-grant
+  namespace: gateway-conformance-app-backend
+  labels:
+    app: udp-echo-reference-grant
+spec:
+  selector:
+    app: udp-echo-reference-grant
+  ports:
+    - name: udp
+      protocol: UDP
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udp-echo-reference-grant
+  namespace: gateway-conformance-app-backend
+  labels:
+    app: udp-echo-reference-grant
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udp-echo-reference-grant
+  template:
+    metadata:
+      labels:
+        app: udp-echo-reference-grant
+    spec:
+      containers:
+        - name: udp-echo
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.4.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: UDP_ECHO_SERVER
+              value: "1"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: SERVICE_NAME
+              value: udp-echo-reference-grant
+          ports:
+            - containerPort: 8080
+              protocol: UDP
+          resources:
+            requests:
+              cpu: 10m
+---
+apiVersion: v1
 kind: Namespace
 metadata:
   name: gateway-conformance-web-backend
@@ -607,6 +664,63 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.namespace
+          resources:
+            requests:
+              cpu: 10m
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tcp-reference-grant-backend
+  namespace: gateway-conformance-web-backend
+  labels:
+    app: tcp-reference-grant-backend
+spec:
+  selector:
+    app: tcp-reference-grant-backend
+  ports:
+    - name: tcp
+      protocol: TCP
+      port: 3000
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tcp-reference-grant-backend
+  namespace: gateway-conformance-web-backend
+  labels:
+    app: tcp-reference-grant-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tcp-reference-grant-backend
+  template:
+    metadata:
+      labels:
+        app: tcp-reference-grant-backend
+    spec:
+      containers:
+        - name: tcp-echo
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.4.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: TCP_ECHO_SERVER
+              value: "1"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: SERVICE_NAME
+              value: tcp-reference-grant-backend
+          ports:
+            - containerPort: 3000
+              protocol: TCP
           resources:
             requests:
               cpu: 10m
