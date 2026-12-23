@@ -1,7 +1,8 @@
 ---
 title: "HTTP Header Modifiers"
-linkTitle: "HTTP header modifier"
-weight: 4
+linkTitle: "Header modifiers"
+weight: 5
+url: /guides/user-guides/http-header-modifier/
 ---
 
 [HTTPRoute resources](/reference/api-types/httproute/) can modify the headers of HTTP requests and the HTTP responses from clients.

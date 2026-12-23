@@ -1,6 +1,8 @@
 ---
 title: "HTTP request mirroring"
-weight: 6
+linkTitle: "Request mirroring"
+weight: 2
+url: /guides/user-guides/http-request-mirroring/
 ---
 
 {{< details title="Extended Support Feature: HTTPRouteRequestMirror" open="true" >}}

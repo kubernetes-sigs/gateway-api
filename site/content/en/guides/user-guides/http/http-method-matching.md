@@ -1,6 +1,8 @@
 ---
 title: "HTTP method matching"
-weight: 8
+linkTitle: "Method matching"
+weight: 3
+url: /guides/user-guides/http-method-matching/
 ---
 
 {{< details title="Extended Support Feature: HTTPRouteMethodMatching" open="true" >}}

@@ -1,5 +1,5 @@
 #$ Used in:
-#$ - guides/user-guides/multiple-ns.md
+#$ - guides/user-guides/gateway/multiple-ns.md
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

@@ -1,7 +1,8 @@
 ---
 title: "Cross-Origin Resource Sharing (CORS)"
-linkTitle: "HTTP CORS"
-weight: 11
+linkTitle: "CORS"
+weight: 3
+url: /guides/user-guides/http-cors/
 ---
 
 {{< details title="Extended Support Feature: HTTPRouteCORS" open="true" >}}

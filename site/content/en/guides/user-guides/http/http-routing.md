@@ -1,6 +1,8 @@
 ---
 title: "HTTP routing"
-weight: 2
+linkTitle: "Basic routing"
+weight: 1
+url: /guides/user-guides/http-routing/
 ---
 
 The [HTTPRoute resource](/reference/api-types/httproute/) allows you to match on HTTP traffic and

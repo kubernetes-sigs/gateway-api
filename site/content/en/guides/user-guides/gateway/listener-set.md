@@ -1,6 +1,8 @@
 ---
 title: "ListenerSet"
-weight: 19
+linkTitle: "ListenerSet"
+weight: 2
+url: /guides/user-guides/listener-set/
 ---
 
 {{< details title="Extended Support Feature: ListenerSet" open="true" >}}

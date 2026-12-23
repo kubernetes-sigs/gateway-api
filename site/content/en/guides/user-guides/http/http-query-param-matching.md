@@ -1,6 +1,8 @@
 ---
 title: "HTTP query parameter matching"
-weight: 7
+linkTitle: "Query parameter matching"
+weight: 2
+url: /guides/user-guides/http-query-param-matching/
 ---
 
 {{< details title="Extended Support Feature: HTTPRouteQueryParamMatching" open="true" >}}

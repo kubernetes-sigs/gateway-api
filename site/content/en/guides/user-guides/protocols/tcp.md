@@ -1,6 +1,8 @@
 ---
 title: "TCP routing"
-weight: 15
+linkTitle: "TCP routing"
+weight: 2
+url: /guides/user-guides/tcp/
 ---
 
 {{< details title="Standard Channel since v1.6.0" color="success" >}}

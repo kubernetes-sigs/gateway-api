@@ -1,6 +1,8 @@
 ---
 title: "Backend Protocol"
-weight: 17
+linkTitle: "Backend protocol"
+weight: 4
+url: /guides/user-guides/backend-protocol/
 ---
 
 {{< details title="Extended Support Features: HTTPRouteBackendProtocolH2C, HTTPRouteBackendProtocolWebSocket" open="true" >}}

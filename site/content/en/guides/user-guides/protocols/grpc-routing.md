@@ -1,6 +1,8 @@
 ---
 title: "gRPC routing"
-weight: 16
+linkTitle: "gRPC routing"
+weight: 1
+url: /guides/user-guides/grpc-routing/
 ---
 
 The [GRPCRoute resource](/reference/api-types/grpcroute/) allows you to match on gRPC traffic and

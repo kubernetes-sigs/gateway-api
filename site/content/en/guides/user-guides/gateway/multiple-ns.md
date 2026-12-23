@@ -1,6 +1,8 @@
 ---
 title: "Cross-Namespace routing"
-weight: 12
+linkTitle: "Cross-Namespace routing"
+weight: 1
+url: /guides/user-guides/multiple-ns/
 ---
 
 Gateway API has core support for cross Namespace routing. This is useful

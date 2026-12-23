@@ -1,7 +1,8 @@
 ---
 title: "HTTP path redirects and rewrites"
-linkTitle: "HTTP redirects and rewrites"
-weight: 3
+linkTitle: "Redirects and rewrites"
+weight: 4
+url: /guides/user-guides/http-redirect-rewrite/
 ---
 
 [HTTPRoute resources](/reference/api-types/httproute/) can issue redirects to

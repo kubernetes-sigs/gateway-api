@@ -1,6 +1,8 @@
 ---
 title: "HTTP traffic splitting"
-weight: 5
+linkTitle: "Traffic splitting"
+weight: 1
+url: /guides/user-guides/traffic-splitting/
 ---
 
 The [HTTPRoute resource](/reference/api-types/httproute/) allows you to specify

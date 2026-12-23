@@ -1,6 +1,8 @@
 ---
 title: "HTTP retries"
-weight: 9
+linkTitle: "Retries"
+weight: 3
+url: /guides/user-guides/http-retries/
 ---
 
 {{< details title="Extended Support Feature" open="true" >}}
