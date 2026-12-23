@@ -1,0 +1,13 @@
+apiVersion: gateway.networking.kubernetes.io/v1
+kind: ImplementationListDetails
+organization: null-variable
+project: proxelo
+fullName: Proxelo
+description: |
+  [Proxelo][proxelo-repo] is an open source reverse proxy with a Rust data plane and a Go
+  control plane that publishes versioned, validated configuration revisions. Its Kubernetes
+  controller serves Ingress and Gateway API, with proxies beside the control plane, as a Deployment of their own, or one
+  Deployment per Gateway. It installs with a [Helm chart][proxelo-k8s].
+
+  [proxelo-repo]: https://github.com/null-variable/proxelo
+  [proxelo-k8s]: https://github.com/null-variable/proxelo/blob/main/docs/reference.md#kubernetes
