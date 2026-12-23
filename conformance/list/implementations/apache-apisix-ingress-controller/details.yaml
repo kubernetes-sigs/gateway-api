@@ -1,0 +1,11 @@
+apiVersion: gateway.networking.kubernetes.io/v1
+kind: ImplementationListDetails
+organization: apache
+project: apisix-ingress-controller
+fullName: Apache APISIX Ingress Controller
+description: |
+  [Apache APISIX Ingress Controller](https://github.com/apache/apisix-ingress-controller)
+  is a Kubernetes ingress controller that uses [Apache APISIX](https://apisix.apache.org/),
+  a dynamic, real-time, high-performance API gateway, as its data plane. It supports the
+  Gateway API, Ingress, and its own custom resources, and configures APISIX either through
+  the Admin API or in standalone mode.
