@@ -243,9 +243,58 @@ func AddRandomEntropy(addRandomValue func(string) error) error {
 	}
 }
 
+const requiredConsecutiveSuccesses = 2
+
+func pollWeightedDistribution(t *testing.T, timeoutConfig config.TimeoutConfig, check func() error) error {
+	t.Helper()
+
+	var lastErr error
+	consecutiveSuccesses := 0
+	err := wait.PollUntilContextTimeout(t.Context(), timeoutConfig.DefaultPollInterval, timeoutConfig.MaxTimeToConsistency, true,
+		func(_ context.Context) (bool, error) {
+			checkErr := check()
+			if checkErr == nil {
+				consecutiveSuccesses++
+				if consecutiveSuccesses >= requiredConsecutiveSuccesses {
+					return true, nil
+				}
+				return false, nil
+			}
+			lastErr = checkErr
+			consecutiveSuccesses = 0
+			tlog.Logf(t, "weighted distribution check failed, will retry: %s", lastErr)
+			return false, nil
+		})
+	if err != nil {
+		if lastErr != nil {
+			return fmt.Errorf("weighted distribution check failed after %v: %w (last check error: %w)", timeoutConfig.MaxTimeToConsistency, err, lastErr)
+		}
+		return fmt.Errorf("weighted distribution check failed after %v: %w", timeoutConfig.MaxTimeToConsistency, err)
+	}
+	return nil
+}
+
+// ExpectWeightedDistribution polls TestWeightedDistribution until the
+// observed distribution matches expectedWeights for two consecutive rounds,
+// or fails the test once timeoutConfig.MaxTimeToConsistency elapses.
+//
+// Routes are programmed asynchronously, so samples taken immediately after the
+// manifest is applied can still observe the pre-route distribution. Callers that
+// have no other way to tell that a route has been programmed should use this
+// instead of retrying a fixed number of times, which bounds the wait by how long
+// the samples happen to take rather than by the configured timeout.
+func ExpectWeightedDistribution(t *testing.T, timeoutConfig config.TimeoutConfig, sender RequestSender, expectedWeights map[string]float64) {
+	t.Helper()
+
+	err := pollWeightedDistribution(t, timeoutConfig, func() error {
+		return TestWeightedDistribution(sender, expectedWeights)
+	})
+	require.NoError(t, err)
+}
+
 // ExpectWeightedDistributionBatch polls TestWeightedDistributionBatch until the
-// observed distribution matches expectedWeights, or fails the test once
-// timeoutConfig.MaxTimeToConsistency elapses.
+// observed distribution matches expectedWeights for two consecutive rounds,
+// or fails the test once timeoutConfig.MaxTimeToConsistency elapses.
 //
 // Routes are programmed asynchronously, so samples taken immediately after the
 // manifest is applied can still observe the pre-route distribution. Callers that
@@ -255,14 +304,8 @@ func AddRandomEntropy(addRandomValue func(string) error) error {
 func ExpectWeightedDistributionBatch(t *testing.T, timeoutConfig config.TimeoutConfig, sender BatchRequestSender, expectedWeights map[string]float64) {
 	t.Helper()
 
-	var lastErr error
-	err := wait.PollUntilContextTimeout(t.Context(), timeoutConfig.DefaultPollInterval, timeoutConfig.MaxTimeToConsistency, true,
-		func(_ context.Context) (bool, error) {
-			if lastErr = TestWeightedDistributionBatch(sender, expectedWeights); lastErr == nil {
-				return true, nil
-			}
-			tlog.Logf(t, "traffic distribution does not match the expected weights yet: %s", lastErr)
-			return false, nil
-		})
-	require.NoErrorf(t, err, "traffic distribution did not match the expected weights after %v: %s", timeoutConfig.MaxTimeToConsistency, lastErr)
+	err := pollWeightedDistribution(t, timeoutConfig, func() error {
+		return TestWeightedDistributionBatch(sender, expectedWeights)
+	})
+	require.NoError(t, err)
 }
