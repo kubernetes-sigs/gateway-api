@@ -124,6 +124,9 @@ const (
 	// This option indicates support for HTTPRouteExternalAuth filter as an HTTPRouteFilter (extended conformance).
 	SupportHTTPRouteExternalAuth FeatureName = "HTTPRouteExternalAuth"
 
+	// This option indicates support for HTTPRoute external authorization using gRPC (extended conformance).
+	SupportHTTPRouteExternalAuthGRPC FeatureName = "HTTPRouteExternalAuthGRPC"
+
 	// This option indicates support for HTTPRoute external authorization using HTTP (extended conformance).
 	SupportHTTPRouteExternalAuthHTTP FeatureName = "HTTPRouteExternalAuthHTTP"
 
@@ -267,6 +270,11 @@ var (
 		Name:    SupportHTTPRouteExternalAuth,
 		Channel: FeatureChannelExperimental,
 	}
+	// HTTPRouteExternalAuthGRPCFeature contains metadata for the HTTPRouteExternalAuthGRPC feature.
+	HTTPRouteExternalAuthGRPCFeature = Feature{
+		Name:    SupportHTTPRouteExternalAuthGRPC,
+		Channel: FeatureChannelExperimental,
+	}
 	// HTTPRouteExternalAuthHTTPFeature contains metadata for the HTTPRouteExternalAuthHTTP feature.
 	HTTPRouteExternalAuthHTTPFeature = Feature{
 		Name:    SupportHTTPRouteExternalAuthHTTP,
@@ -310,6 +318,7 @@ var HTTPRouteExtendedFeatures = sets.New(
 	HTTPRouteRetryConnectionErrorFeature,
 	HTTPRouteBackendURLRewriteFeature,
 	HTTPRouteExternalAuthFeature,
+	HTTPRouteExternalAuthGRPCFeature,
 	HTTPRouteExternalAuthHTTPFeature,
 	HTTPRouteExternalAuthForwardBodyFeature,
 )
