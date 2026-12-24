@@ -27,6 +27,8 @@ import (
 //
 // HTTPRequestRedirect defines a filter that redirects a request. This filter
 // MUST NOT be used on the same Route rule as a HTTPURLRewrite filter.
+//
+// <gateway:experimental:validation:XValidation:message="ReplaceRegexMatch is only supported for URLRewrite",rule="!has(self.path) || self.path.type != 'ReplaceRegexMatch'">
 type HTTPRequestRedirectFilterApplyConfiguration struct {
 	// Scheme is the scheme to be used in the value of the `Location` header in
 	// the response. When empty, the scheme of the request is used.

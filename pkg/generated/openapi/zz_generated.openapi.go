@@ -132,6 +132,7 @@ func GetOpenAPIDefinitions(ref common.ReferenceCallback) map[string]common.OpenA
 		"sigs.k8s.io/gateway-api/apis/v1.HTTPHeaderMatch":                                 schema_sigsk8sio_gateway_api_apis_v1_HTTPHeaderMatch(ref),
 		"sigs.k8s.io/gateway-api/apis/v1.HTTPPathMatch":                                   schema_sigsk8sio_gateway_api_apis_v1_HTTPPathMatch(ref),
 		"sigs.k8s.io/gateway-api/apis/v1.HTTPPathModifier":                                schema_sigsk8sio_gateway_api_apis_v1_HTTPPathModifier(ref),
+		"sigs.k8s.io/gateway-api/apis/v1.HTTPPathRegexRewrite":                            schema_sigsk8sio_gateway_api_apis_v1_HTTPPathRegexRewrite(ref),
 		"sigs.k8s.io/gateway-api/apis/v1.HTTPQueryParamMatch":                             schema_sigsk8sio_gateway_api_apis_v1_HTTPQueryParamMatch(ref),
 		"sigs.k8s.io/gateway-api/apis/v1.HTTPRequestMirrorFilter":                         schema_sigsk8sio_gateway_api_apis_v1_HTTPRequestMirrorFilter(ref),
 		"sigs.k8s.io/gateway-api/apis/v1.HTTPRequestRedirectFilter":                       schema_sigsk8sio_gateway_api_apis_v1_HTTPRequestRedirectFilter(ref),
@@ -5136,12 +5137,12 @@ func schema_sigsk8sio_gateway_api_apis_v1_HTTPPathModifier(ref common.ReferenceC
 	return common.OpenAPIDefinition{
 		Schema: spec.Schema{
 			SchemaProps: spec.SchemaProps{
-				Description: "HTTPPathModifier defines configuration for path modifiers.",
+				Description: "HTTPPathModifier defines configuration for path modifiers.\n\n<gateway:experimental:validation:XValidation:message=\"replaceRegexMatch must be specified if and only if type is ReplaceRegexMatch\",rule=\"has(self.replaceRegexMatch) == (self.type == 'ReplaceRegexMatch')\">",
 				Type:        []string{"object"},
 				Properties: map[string]spec.Schema{
 					"type": {
 						SchemaProps: spec.SchemaProps{
-							Description: "Type defines the type of path modifier. Additional types may be added in a future release of the API.\n\nNote that values may be added to this enum, implementations must ensure that unknown values will not cause a crash.\n\nUnknown values here must result in the implementation setting the Accepted Condition for the Route to `status: False`, with a Reason of `UnsupportedValue`.",
+							Description: "Type defines the type of path modifier. Additional types may be added in a future release of the API.\n\nNote that values may be added to this enum, implementations must ensure that unknown values will not cause a crash.\n\nUnknown values here must result in the implementation setting the Accepted Condition for the Route to `status: False`, with a Reason of `UnsupportedValue`.\n\n<gateway:experimental:validation:Enum=ReplaceFullPath;ReplacePrefixMatch;ReplaceRegexMatch>",
 							Default:     "",
 							Type:        []string{"string"},
 							Format:      "",
@@ -5161,8 +5162,46 @@ func schema_sigsk8sio_gateway_api_apis_v1_HTTPPathModifier(ref common.ReferenceC
 							Format:      "",
 						},
 					},
+					"replaceRegexMatch": {
+						SchemaProps: spec.SchemaProps{
+							Description: "ReplaceRegexMatch rewrites the request path independently of the route's match criteria. It MUST only be used with a URLRewrite filter.\n\nSupport: Extended\n\n<gateway:experimental>",
+							Ref:         ref("sigs.k8s.io/gateway-api/apis/v1.HTTPPathRegexRewrite"),
+						},
+					},
 				},
 				Required: []string{"type"},
+			},
+		},
+		Dependencies: []string{
+			"sigs.k8s.io/gateway-api/apis/v1.HTTPPathRegexRewrite"},
+	}
+}
+
+func schema_sigsk8sio_gateway_api_apis_v1_HTTPPathRegexRewrite(ref common.ReferenceCallback) common.OpenAPIDefinition {
+	return common.OpenAPIDefinition{
+		Schema: spec.Schema{
+			SchemaProps: spec.SchemaProps{
+				Description: "HTTPPathRegexRewrite replaces all non-overlapping matches in the original request path, from left to right. Implementations MUST NOT rescan substituted text or modify the query string. If there is no match, the path is unchanged.",
+				Type:        []string{"object"},
+				Properties: map[string]spec.Schema{
+					"pattern": {
+						SchemaProps: spec.SchemaProps{
+							Description: "Pattern is a Gateway API regular expression as defined by GEP-4359. If the pattern is invalid or unsupported, implementations MUST set the Route's Accepted condition to False with reason UnsupportedValue.",
+							Default:     "",
+							Type:        []string{"string"},
+							Format:      "",
+						},
+					},
+					"substitution": {
+						SchemaProps: spec.SchemaProps{
+							Description: "Substitution replaces each match using GEP-4359 replacement syntax. For example, with pattern /v([0-9]+) and substitution /version/\\1, /v2/items becomes /version/2/items. An empty string removes each match.",
+							Default:     "",
+							Type:        []string{"string"},
+							Format:      "",
+						},
+					},
+				},
+				Required: []string{"pattern", "substitution"},
 			},
 		},
 	}
@@ -5245,7 +5284,7 @@ func schema_sigsk8sio_gateway_api_apis_v1_HTTPRequestRedirectFilter(ref common.R
 	return common.OpenAPIDefinition{
 		Schema: spec.Schema{
 			SchemaProps: spec.SchemaProps{
-				Description: "HTTPRequestRedirect defines a filter that redirects a request. This filter MUST NOT be used on the same Route rule as a HTTPURLRewrite filter.",
+				Description: "HTTPRequestRedirect defines a filter that redirects a request. This filter MUST NOT be used on the same Route rule as a HTTPURLRewrite filter.\n\n<gateway:experimental:validation:XValidation:message=\"ReplaceRegexMatch is only supported for URLRewrite\",rule=\"!has(self.path) || self.path.type != 'ReplaceRegexMatch'\">",
 				Type:        []string{"object"},
 				Properties: map[string]spec.Schema{
 					"scheme": {
