@@ -1,0 +1,13 @@
+apiVersion: gateway.networking.kubernetes.io/v1
+kind: ImplementationListDetails
+organization: weiche-io
+project: weiche
+fullName: Weiche
+securityContact: security@weiche.io
+description: |
+  [Weiche](https://weiche.io/) is an open source Kubernetes Gateway API
+  implementation written in Rust. Its data plane uses Linux `io_uring` and
+  BPF to maximize throughput and minimize latency.
+
+  Weiche routes HTTP, gRPC, TLS passthrough, TCP and UDP traffic. Each
+  Gateway has its own proxy Deployment and Service.
