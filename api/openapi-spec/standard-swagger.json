@@ -13049,6 +13049,10 @@
 			"description": "HTTPRouteMatch defines the predicate used to match requests to a given action. Multiple match types are ANDed together, i.e. the match will evaluate to true only if all conditions are satisfied.\n\nFor example, the match below will match a HTTP request only if its path starts with `/foo` AND it contains the `version: v1` header:\n\n``` match:\n\n\tpath:\n\t  value: \"/foo\"\n\theaders:\n\t- name: \"version\"\n\t  value \"v1\"\n\n```",
 			"type": "object",
 			"properties": {
+				"extension": {
+					"description": "Extension is an optional, implementation-specific extension to the request matching rules. Extension MUST NOT be used for core or extended Gateway API matching mechanisms. A request MUST satisfy the extension and all other conditions in this match.\n\nImplementations MAY define precedence for an extension type at any point in the HTTPRouteRule match ordering and MUST document any such precedence. Ordering between matches without extensions is unchanged.\n\nIf the extension type is unsupported or its value is invalid for that type, the implementation MUST set the Accepted condition to False with reason UnsupportedValue for the relevant RouteParentStatus.\n\nSupport: Implementation-specific\n\n<gateway:experimental>",
+					"$ref": "io.k8s.networking.gateway.v1.HTTPRouteMatchExtension"
+				},
 				"headers": {
 					"description": "Headers specifies HTTP request header matchers. Multiple match values are ANDed together, meaning, a request must match all the specified headers to select the route.",
 					"type": "array",
@@ -13078,6 +13082,26 @@
 						"name"
 					],
 					"x-kubernetes-list-type": "map"
+				}
+			}
+		},
+		"io.k8s.networking.gateway.v1.HTTPRouteMatchExtension": {
+			"description": "HTTPRouteMatchExtension defines an implementation-specific request matcher.",
+			"type": "object",
+			"required": [
+				"type",
+				"value"
+			],
+			"properties": {
+				"type": {
+					"description": "Type identifies how Value should be interpreted.\n\nType may take two forms:\n\n* A predefined CamelCase identifier. None are currently defined. * An implementation-specific, domain-prefixed identifier, such as\n  `example.com/CustomMatcher`.\n\nSupport: Implementation-specific",
+					"type": "string",
+					"default": ""
+				},
+				"value": {
+					"description": "Value contains the implementation-specific matcher expression. The validity and meaning of this value depend on Type.",
+					"type": "string",
+					"default": ""
 				}
 			}
 		},
