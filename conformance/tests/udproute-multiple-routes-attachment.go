@@ -76,7 +76,7 @@ var UDPRouteMultipleRoutesAttachment = confsuite.ConformanceTest{
 				},
 				Rules: []gatewayv1.UDPRouteRule{{
 					BackendRefs: []gatewayv1.BackendRef{{
-						Name: gatewayv1.ObjectName("udp-attach-backend-2"),
+						Name: gatewayv1.ObjectName("udp-backend-v2"),
 						Port: new(gatewayv1.PortNumber(8080)),
 					}},
 				}},
@@ -116,8 +116,8 @@ var UDPRouteMultipleRoutesAttachment = confsuite.ConformanceTest{
 
 		t.Run("Only the oldest UDPRoute should receive traffic", func(t *testing.T) {
 			// https://gateway-api.sigs.k8s.io/guides/api-design/#conflicts, only the oldest route is bound to the
-			// listener; UDP datagrams must be answered by udp-attach-backend-1 pods
-			// and never by udp-attach-backend-2 pods.
+			// listener; UDP datagrams must be answered by udp-backend-v1 pods
+			// and never by udp-backend-v2 pods.
 			const (
 				probeTimeout = 2 * time.Second
 				probes       = 20
@@ -131,8 +131,8 @@ var UDPRouteMultipleRoutesAttachment = confsuite.ConformanceTest{
 							return false, nil
 						}
 						backend := extractBackendName(pod)
-						if backend != "udp-attach-backend-1" {
-							return false, fmt.Errorf("UDP traffic reached unexpected backend %q (pod %q); only udp-attach-backend-1 should receive traffic", backend, pod)
+						if backend != "udp-backend-v1" {
+							return false, fmt.Errorf("UDP traffic reached unexpected backend %q (pod %q); only udp-backend-v1 should receive traffic", backend, pod)
 						}
 					}
 					return true, nil

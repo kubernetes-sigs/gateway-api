@@ -26,5 +26,5 @@ spec:
       sectionName: tls
   rules:
     - backendRefs:
-        - name: udp-echo
+        - name: udp-backend-v1
           port: 8080
