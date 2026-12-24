@@ -262,6 +262,12 @@ reason of `Invalid` and a message explaining this.
 For an invalid BackendTLSPolicy, implementations MUST NOT fall back to unencrypted (plaintext) connections. 
 Instead, the corresponding TLS connection MUST fail, and the client MUST receive an HTTP 5xx error response.
 
+This fail-closed behavior applies only to a BackendTLSPolicy that attaches to a target but is otherwise invalid.
+A BackendTLSPolicy that fails to attach, for example because a `targetRef` specifies a `sectionName` that does not
+exist on the targeted Service, does not apply to that target. In that case the implementation MUST set the `Accepted`
+Condition to `False` with a reason of `TargetNotFound`, and MUST treat connections to that target as if the policy
+did not exist. Such connections are not a fallback to plaintext.
+
 Implementations MUST NOT modify any status other than their own. Ownership of a status is determined by the `controllerName`,
 which identifies the responsible controller.
 
