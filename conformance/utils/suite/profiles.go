@@ -91,7 +91,13 @@ var (
 				features.HTTPRouteExtendedFeatures,
 				features.BackendTLSPolicyCoreFeatures,
 				features.BackendTLSPolicyExtendedFeatures,
-			).UnsortedList()...),
+				features.BackendCoreFeatures,
+			).UnsortedList()...).
+			Insert(
+				features.SupportBackendSessionPersistenceCookie,
+				features.SupportBackendSessionPersistenceHeader,
+				features.SupportBackendSessionPersistenceCookiePath,
+			),
 	}
 
 	// GatewayTLSConformanceProfile is a ConformanceProfile that covers testing TLS
@@ -157,7 +163,14 @@ var (
 				features.GRPCRouteExtendedFeatures,
 				features.BackendTLSPolicyCoreFeatures,
 				features.BackendTLSPolicyExtendedFeatures,
-			).UnsortedList()...),
+				features.BackendCoreFeatures,
+			).UnsortedList()...).
+			Insert(
+				features.SupportBackendSessionPersistenceCookie,
+				features.SupportBackendSessionPersistenceHeader,
+				features.SupportBackendSessionPersistenceCookiePath,
+				features.SupportBackendProtocolGRPC,
+			),
 	}
 
 	// MeshHTTPConformanceProfile is a ConformanceProfile that covers testing HTTP
