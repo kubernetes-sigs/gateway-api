@@ -32,6 +32,7 @@ import (
 	versioned "sigs.k8s.io/gateway-api/pkg/client/clientset/versioned"
 	apis "sigs.k8s.io/gateway-api/pkg/client/informers/externalversions/apis"
 	apisx "sigs.k8s.io/gateway-api/pkg/client/informers/externalversions/apisx"
+	inference "sigs.k8s.io/gateway-api/pkg/client/informers/externalversions/inference"
 	internalinterfaces "sigs.k8s.io/gateway-api/pkg/client/informers/externalversions/internalinterfaces"
 )
 
@@ -328,6 +329,7 @@ type SharedInformerFactory interface {
 
 	Gateway() apis.Interface
 	Experimental() apisx.Interface
+	Inference() inference.Interface
 }
 
 func (f *sharedInformerFactory) Gateway() apis.Interface {
@@ -336,4 +338,8 @@ func (f *sharedInformerFactory) Gateway() apis.Interface {
 
 func (f *sharedInformerFactory) Experimental() apisx.Interface {
 	return apisx.New(f, f.namespace, f.tweakListOptions)
+}
+
+func (f *sharedInformerFactory) Inference() inference.Interface {
+	return inference.New(f, f.namespace, f.tweakListOptions)
 }

@@ -223,6 +223,120 @@ var schemaYAML = typed.YAMLObject(`types:
     elementRelationship: atomic
 - name: Time.v1.meta.apis.pkg.apimachinery.k8s.io
   scalar: untyped
+- name: io.k8s.sigs.gateway-api.apis.ai.inference.v1.EndpointPickerRef
+  map:
+    fields:
+    - name: failureMode
+      type:
+        scalar: string
+    - name: group
+      type:
+        scalar: string
+    - name: kind
+      type:
+        scalar: string
+    - name: name
+      type:
+        scalar: string
+    - name: port
+      type:
+        namedType: io.k8s.sigs.gateway-api.apis.ai.inference.v1.Port
+- name: io.k8s.sigs.gateway-api.apis.ai.inference.v1.InferencePool
+  map:
+    fields:
+    - name: apiVersion
+      type:
+        scalar: string
+    - name: kind
+      type:
+        scalar: string
+    - name: metadata
+      type:
+        namedType: ObjectMeta.v1.meta.apis.pkg.apimachinery.k8s.io
+      default: {}
+    - name: spec
+      type:
+        namedType: io.k8s.sigs.gateway-api.apis.ai.inference.v1.InferencePoolSpec
+      default: {}
+    - name: status
+      type:
+        namedType: io.k8s.sigs.gateway-api.apis.ai.inference.v1.InferencePoolStatus
+      default: {}
+- name: io.k8s.sigs.gateway-api.apis.ai.inference.v1.InferencePoolSpec
+  map:
+    fields:
+    - name: appProtocol
+      type:
+        scalar: string
+    - name: endpointPickerRef
+      type:
+        namedType: io.k8s.sigs.gateway-api.apis.ai.inference.v1.EndpointPickerRef
+    - name: selector
+      type:
+        namedType: io.k8s.sigs.gateway-api.apis.ai.inference.v1.LabelSelector
+      default: {}
+    - name: targetPorts
+      type:
+        list:
+          elementType:
+            namedType: io.k8s.sigs.gateway-api.apis.ai.inference.v1.Port
+          elementRelationship: atomic
+- name: io.k8s.sigs.gateway-api.apis.ai.inference.v1.InferencePoolStatus
+  map:
+    fields:
+    - name: parents
+      type:
+        list:
+          elementType:
+            namedType: io.k8s.sigs.gateway-api.apis.ai.inference.v1.ParentStatus
+          elementRelationship: atomic
+- name: io.k8s.sigs.gateway-api.apis.ai.inference.v1.LabelSelector
+  map:
+    fields:
+    - name: matchLabels
+      type:
+        map:
+          elementType:
+            scalar: string
+- name: io.k8s.sigs.gateway-api.apis.ai.inference.v1.ParentReference
+  map:
+    fields:
+    - name: group
+      type:
+        scalar: string
+    - name: kind
+      type:
+        scalar: string
+    - name: name
+      type:
+        scalar: string
+    - name: namespace
+      type:
+        scalar: string
+- name: io.k8s.sigs.gateway-api.apis.ai.inference.v1.ParentStatus
+  map:
+    fields:
+    - name: conditions
+      type:
+        list:
+          elementType:
+            namedType: Condition.v1.meta.apis.pkg.apimachinery.k8s.io
+          elementRelationship: associative
+          keys:
+          - type
+    - name: controllerName
+      type:
+        scalar: string
+    - name: parentRef
+      type:
+        namedType: io.k8s.sigs.gateway-api.apis.ai.inference.v1.ParentReference
+      default: {}
+- name: io.k8s.sigs.gateway-api.apis.ai.inference.v1.Port
+  map:
+    fields:
+    - name: number
+      type:
+        scalar: numeric
 - name: io.k8s.sigs.gateway-api.apis.v1.AllowedListeners
   map:
     fields:
