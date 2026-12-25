@@ -343,8 +343,14 @@ func TestListenerFiltersProtocolRestriction(t *testing.T) {
 
 		{name: "HTTP with filters", protocol: "HTTP", withFilters: true},
 		{name: "HTTPS with filters", protocol: "HTTPS", withFilters: true},
+		{name: "lowercase HTTP with filters", protocol: "http", withFilters: true},
+		{name: "mixed-case HTTP with filters", protocol: "hTtP", withFilters: true},
+		{name: "lowercase HTTPS with filters", protocol: "https", withFilters: true},
+		{name: "mixed-case HTTPS with filters", protocol: "hTtPs", withFilters: true},
 
 		{name: "TCP with filters", protocol: "TCP", withFilters: true, wantError: true},
+		{name: "lowercase TCP with filters", protocol: "tcp", withFilters: true, wantError: true},
+		{name: "mixed-case UDP with filters", protocol: "uDp", withFilters: true, wantError: true},
 		{name: "TLS with filters", protocol: "TLS", withFilters: true, wantError: true},
 		{name: "UDP with filters", protocol: "UDP", withFilters: true, wantError: true},
 		{name: "custom protocol with filters", protocol: "example.com/foo", withFilters: true, wantError: true},
@@ -361,7 +367,7 @@ func TestListenerFiltersProtocolRestriction(t *testing.T) {
 			// TLS listeners require a TLS block; HTTPS + Terminate is the
 			// minimum that satisfies the existing per-protocol CEL rules,
 			// which run before the new one and would otherwise mask it.
-			switch tc.protocol {
+			switch strings.ToUpper(tc.protocol) {
 			case "HTTPS":
 				listener["tls"] = map[string]any{
 					"mode": "Terminate",
