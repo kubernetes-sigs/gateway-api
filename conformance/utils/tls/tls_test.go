@@ -27,7 +27,43 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"sigs.k8s.io/gateway-api/conformance/utils/config"
+	"sigs.k8s.io/gateway-api/conformance/utils/http"
+	"sigs.k8s.io/gateway-api/conformance/utils/kubernetes"
+	"sigs.k8s.io/gateway-api/conformance/utils/roundtripper"
 )
+
+type roundTripperFunc func(req roundtripper.Request) (*roundtripper.CapturedRequest, *roundtripper.CapturedResponse, error)
+
+func (f roundTripperFunc) CaptureRoundTrip(req roundtripper.Request) (*roundtripper.CapturedRequest, *roundtripper.CapturedResponse, error) {
+	return f(req)
+}
+
+func TestMakeTLSRequestAndExpectEventuallyConsistentFailureResponseRetriesPreHandshakeErrors(t *testing.T) {
+	secret := kubernetes.MustCreateSelfSignedCertSecret(t, "test", "client", []string{"example.org"})
+
+	var attempts atomic.Int32
+	rt := roundTripperFunc(func(req roundtripper.Request) (*roundtripper.CapturedRequest, *roundtripper.CapturedResponse, error) {
+		n := attempts.Add(1)
+		if n <= 2 || n == 4 {
+			return nil, nil, io.EOF
+		}
+		_, _ = req.GetClientCertificateHook(nil)
+		return nil, nil, io.EOF
+	})
+
+	timeoutConfig := config.TimeoutConfig{
+		MaxTimeToConsistency:         500 * time.Millisecond,
+		DefaultPollInterval:          time.Millisecond,
+		RequiredConsecutiveSuccesses: 3,
+	}
+
+	MakeTLSRequestAndExpectEventuallyConsistentFailureResponse(
+		t, rt, timeoutConfig, "example.org:443", nil, secret.Data["tls.crt"], secret.Data["tls.key"], "example.org",
+		http.ExpectedResponse{Request: http.Request{Host: "example.org", Path: "/"}},
+	)
+
+	assert.Equal(t, int32(7), attempts.Load())
+}
 
 type dialContextFunc func(ctx context.Context, network, address string) (net.Conn, error)
 
