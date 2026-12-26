@@ -64,10 +64,12 @@ metadata:
 spec:
   rules:
   - matches:
-    - path: /bar
+    - path:
+        value: /bar
     backendRefs:
       - name: bar
         namespace: bar
+        port: 8080
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: ReferenceGrant
