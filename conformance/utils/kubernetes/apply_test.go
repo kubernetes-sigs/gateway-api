@@ -34,6 +34,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
+	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 	"sigs.k8s.io/gateway-api/conformance/utils/config"
 )
 
@@ -239,6 +240,52 @@ spec:
 			require.Equal(t, tc.expected, resources)
 		})
 	}
+}
+
+func TestPrepareGatewayPreservesAddressRoutability(t *testing.T) {
+	addresses := []any{
+		map[string]any{"type": "IPAddress", "routability": "testing.x-k8s.io/sentinel"},
+		map[string]any{"type": "IPAddress"},
+		map[string]any{"type": "IPAddress", "routability": ""},
+		map[string]any{"type": "test/fake-invalid-type", "value": "fake"},
+		map[string]any{"value": usableAddressesPlaceholder, "routability": "Cluster"},
+		map[string]any{"value": unusableAddressesPlaceholder},
+		map[string]any{"value": usableClusterAddressesPlaceholder, "routability": "Cluster"},
+		map[string]any{"value": unusableClusterAddressesPlaceholder, "routability": "Cluster"},
+	}
+	gateway := &unstructured.Unstructured{Object: map[string]any{
+		"spec": map[string]any{"addresses": addresses},
+	}}
+	applier := Applier{
+		UsableNetworkAddresses:          []gatewayv1.GatewaySpecAddress{{Value: "192.0.2.10"}},
+		UnusableNetworkAddresses:        []gatewayv1.GatewaySpecAddress{{Value: "192.0.2.20"}},
+		UsableClusterNetworkAddresses:   []gatewayv1.GatewaySpecAddress{{Value: "10.96.0.100"}},
+		UnusableClusterNetworkAddresses: []gatewayv1.GatewaySpecAddress{{Value: "192.0.2.21"}},
+	}
+	applier.prepareGateway(t, gateway)
+	got, found, err := unstructured.NestedSlice(gateway.Object, "spec", "addresses")
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, []any{
+		map[string]any{"type": "IPAddress", "routability": "testing.x-k8s.io/sentinel"},
+		map[string]any{"type": "IPAddress"},
+		map[string]any{"type": "IPAddress", "routability": ""},
+		map[string]any{"type": "test/fake-invalid-type", "value": "fake"},
+		map[string]any{"type": "IPAddress", "value": "192.0.2.10", "routability": "Cluster"},
+		map[string]any{"type": "IPAddress", "value": "192.0.2.20"},
+		map[string]any{"type": "IPAddress", "value": "10.96.0.100", "routability": "Cluster"},
+		map[string]any{"type": "IPAddress", "value": "192.0.2.21", "routability": "Cluster"},
+	}, got)
+
+	applier.UsableNetworkAddresses = nil
+	gateway.Object["spec"].(map[string]any)["addresses"] = []any{
+		map[string]any{"value": usableAddressesPlaceholder},
+	}
+	applier.prepareGateway(t, gateway)
+	got, found, err = unstructured.NestedSlice(gateway.Object, "spec", "addresses")
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Empty(t, got)
 }
 
 func TestDeleteAndWaitBlocksUntilGone(t *testing.T) {

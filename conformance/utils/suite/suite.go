@@ -84,6 +84,10 @@ type ConformanceTestSuite struct {
 	UsableNetworkAddresses   []gatewayv1.GatewaySpecAddress
 	UnusableNetworkAddresses []gatewayv1.GatewaySpecAddress
 
+	UsableClusterNetworkAddresses   []gatewayv1.GatewaySpecAddress
+	UnusableClusterNetworkAddresses []gatewayv1.GatewaySpecAddress
+	ServiceCIDRs                    []string
+
 	// If SupportedFeatures are automatically determined from GWC Status.
 	// This will be required to report in future iterations as the passing
 	// will be determined based on this.
@@ -178,6 +182,15 @@ type ConfigurableOptions struct {
 	// Gateways for tests which need to test failures with manual Gateway
 	// address assignment.
 	UnusableNetworkAddresses []gatewayv1.GatewaySpecAddress `json:"unusableNetworkAddresses"`
+
+	// UsableClusterNetworkAddresses is an optional pool of addresses in the ServiceCIDR.
+	UsableClusterNetworkAddresses []gatewayv1.GatewaySpecAddress `json:"usableClusterNetworkAddresses"`
+
+	// UnusableClusterNetworkAddresses is an optional pool of addresses outside the ServiceCIDR.
+	UnusableClusterNetworkAddresses []gatewayv1.GatewaySpecAddress `json:"unusableClusterNetworkAddresses"`
+
+	// ServiceCIDRs overrides discovery for clusters without the ServiceCIDR API.
+	ServiceCIDRs []string `json:"serviceCIDRs"`
 }
 
 // ConformanceOptions can be used to initialize a ConformanceTestSuite.
@@ -339,6 +352,10 @@ func NewConformanceTestSuite(options ConformanceOptions) (*ConformanceTestSuite,
 		supportedFeaturesSource:     source,
 		Hook:                        options.Hook,
 		failFast:                    options.FailFast,
+
+		UsableClusterNetworkAddresses:   options.UsableClusterNetworkAddresses,
+		UnusableClusterNetworkAddresses: options.UnusableClusterNetworkAddresses,
+		ServiceCIDRs:                    options.ServiceCIDRs,
 	}
 
 	// apply defaults
@@ -366,6 +383,9 @@ func (suite *ConformanceTestSuite) Setup(t *testing.T, tests []ConformanceTest) 
 	suite.Applier.ManifestFS = suite.ManifestFS
 	suite.Applier.UsableNetworkAddresses = suite.UsableNetworkAddresses
 	suite.Applier.UnusableNetworkAddresses = suite.UnusableNetworkAddresses
+
+	suite.Applier.UsableClusterNetworkAddresses = suite.UsableClusterNetworkAddresses
+	suite.Applier.UnusableClusterNetworkAddresses = suite.UnusableClusterNetworkAddresses
 
 	supportsGateway := suite.SupportedFeatures.Has(features.SupportGateway)
 	supportsMesh := suite.SupportedFeatures.Has(features.SupportMesh)
