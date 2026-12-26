@@ -1007,6 +1007,14 @@ func parentsForRouteMatch(t *testing.T, routeName types.NamespacedName, expected
 					continue
 				}
 			}
+			if eParent.ParentRef.SectionName != nil && !reflect.DeepEqual(aParent.ParentRef.SectionName, eParent.ParentRef.SectionName) {
+				tlog.Logf(t, "Route %s ParentReference.SectionName doesn't match", routeName)
+				continue
+			}
+			if eParent.ParentRef.Port != nil && !reflect.DeepEqual(aParent.ParentRef.Port, eParent.ParentRef.Port) {
+				tlog.Logf(t, "Route %s ParentReference.Port doesn't match", routeName)
+				continue
+			}
 			if !conditionsMatch(t, eParent.Conditions, aParent.Conditions) {
 				continue
 			}
