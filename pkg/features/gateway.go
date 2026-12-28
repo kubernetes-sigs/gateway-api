@@ -106,6 +106,10 @@ const (
 	// specifying filters on Gateway listeners.
 	SupportGatewayListenerFilters FeatureName = "GatewayListenerFilters"
 
+	// SupportGatewayListenerFilterExternalAuth option indicates support for
+	// the ExternalAuth filter type in Gateway listener filters.
+	SupportGatewayListenerFilterExternalAuth FeatureName = "GatewayListenerFilterExternalAuth"
+
 	// SupportGatewayListenerFilterExtensionRef option indicates support for
 	// the ExtensionRef filter type in Gateway listener filters.
 	SupportGatewayListenerFilterExtensionRef FeatureName = "GatewayListenerFilterExtensionRef"
@@ -192,6 +196,12 @@ var (
 		Channel: FeatureChannelExperimental,
 	}
 
+	// GatewayListenerFilterExternalAuthFeature contains metadata for the SupportGatewayListenerFilterExternalAuth feature.
+	GatewayListenerFilterExternalAuthFeature = Feature{
+		Name:    SupportGatewayListenerFilterExternalAuth,
+		Channel: FeatureChannelExperimental,
+	}
+
 	// GatewayListenerFilterExtensionRefFeature contains metadata for the SupportGatewayListenerFilterExtensionRef feature.
 	GatewayListenerFilterExtensionRefFeature = Feature{
 		Name:    SupportGatewayListenerFilterExtensionRef,
@@ -229,5 +239,6 @@ var GatewayExtendedFeatures = sets.New(
 	ClusterTrustBundleFeature,
 	ListenerSetFeature,
 	GatewayListenerFiltersFeature,
+	GatewayListenerFilterExternalAuthFeature,
 	GatewayListenerFilterExtensionRefFeature,
 )

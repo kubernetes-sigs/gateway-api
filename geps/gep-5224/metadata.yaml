@@ -10,6 +10,7 @@ authors:
 # are any. This will allow us to track which feature was introduced by which GEP.
 featureNames:
   - GatewayListenerFilters
+  - GatewayListenerFilterExternalAuth
   - GatewayListenerFilterExtensionRef
 relationships:
   seeAlso:
