@@ -17,9 +17,12 @@ limitations under the License.
 package http
 
 import (
+	"net/url"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"sigs.k8s.io/gateway-api/conformance/utils/roundtripper"
 )
 
 func TestIsKnownRedirectScheme(t *testing.T) {
@@ -40,5 +43,23 @@ func TestIsKnownRedirectScheme(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.want, isKnownRedirectScheme(tc.scheme))
 		})
+	}
+}
+
+func TestSetRedirectRequestDefaultsDoesNotMutateTestCase(t *testing.T) {
+	original := &roundtripper.RedirectRequest{}
+	expected := ExpectedResponse{RedirectRequest: original}
+	req := &roundtripper.Request{URL: url.URL{Scheme: "http", Path: "/a"}}
+	res := &roundtripper.CapturedResponse{
+		RedirectRequest: &roundtripper.RedirectRequest{Host: "first.example"},
+	}
+
+	setRedirectRequestDefaults(req, res, &expected)
+
+	if *original != (roundtripper.RedirectRequest{}) {
+		t.Errorf("test case was modified: %+v", *original)
+	}
+	if expected.RedirectRequest.Host != "first.example" {
+		t.Errorf("Host = %q, want first.example", expected.RedirectRequest.Host)
 	}
 }
