@@ -81,7 +81,7 @@ func FormatDuration(duration time.Duration) (string, error) {
 	// time.Duration allows for floating point ms, which is not allowed in GEP-2257
 	durationMicroseconds := duration.Microseconds()
 
-	if durationMicroseconds%1000 != 0 {
+	if duration%time.Millisecond != 0 {
 		return "", errors.New("cannot express sub-milliseconds precision in GEP-2257")
 	}
 

@@ -250,6 +250,18 @@ func TestFormatDuration(t *testing.T) {
 			name: "Max duration represented in GEP",
 			args: makeDuration(99999, 59, 59, 999) + makeDuration(0, 0, 0, 1),
 		},
+		{
+			name: "Sub-milliseconds not allowed (500ns)",
+			args: 500 * time.Nanosecond,
+		},
+		{
+			name: "Sub-milliseconds not allowed (1s1ns)",
+			args: time.Second + time.Nanosecond,
+		},
+		{
+			name: "Sub-milliseconds not allowed (1ms999ns)",
+			args: time.Millisecond + 999*time.Nanosecond,
+		},
 	}
 	// Valid test cases
 
