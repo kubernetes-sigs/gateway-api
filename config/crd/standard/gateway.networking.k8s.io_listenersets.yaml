@@ -482,10 +482,9 @@ spec:
                 - message: Combination of port, protocol and hostname must be unique
                     for each listener
                   rule: 'self.all(l1, !has(l1.port) || self.exists_one(l2, has(l2.port)
-                    && l1.port == l2.port && (l1.protocol == l2.protocol || (l1.protocol.upperAscii()
-                    in [''HTTP'', ''HTTPS'', ''TLS'', ''TCP'', ''UDP''] && l1.protocol.upperAscii()
-                    == l2.protocol.upperAscii())) && (has(l1.hostname) && has(l2.hostname)
-                    ? l1.hostname == l2.hostname : !has(l1.hostname) && !has(l2.hostname))))'
+                    && l1.port == l2.port && l1.protocol.upperAscii() == l2.protocol.upperAscii()
+                    && (has(l1.hostname) && has(l2.hostname) ? l1.hostname == l2.hostname
+                    : !has(l1.hostname) && !has(l2.hostname))))'
               parentRef:
                 description: ParentRef references the Gateway that the listeners are
                   attached to.
