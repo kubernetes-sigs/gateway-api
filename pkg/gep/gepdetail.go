@@ -73,6 +73,9 @@ type GEPDetail struct {
 	// then move this to SupportedFeatures type instead.
 	FeatureNames []string
 
+	// Areas lists the documentation areas this GEP belongs to, e.g. "ai" or "mesh".
+	Areas []string `json:"areas,omitempty"`
+
 	// Changelog provides a list of hyperlinks to PRs that affected this GEP.
 	Changelog []string `json:"changelog,omitempty"`
 }

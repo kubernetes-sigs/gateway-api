@@ -6,4 +6,5 @@ cascade:
   - _target:
       path: /geps/gep-*
     toc_hide: true
+    hide_summary: true
 ---
