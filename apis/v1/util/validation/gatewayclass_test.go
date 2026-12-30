@@ -17,10 +17,11 @@ limitations under the License.
 package validation_test
 
 import (
+	"strings"
 	"testing"
 
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
-	validationutil "sigs.k8s.io/gateway-api/apis/v1beta1/util/validation"
+	validationutil "sigs.k8s.io/gateway-api/apis/v1/util/validation"
 )
 
 func TestIsControllerNameValid(t *testing.T) {
@@ -53,6 +54,16 @@ func TestIsControllerNameValid(t *testing.T) {
 			name:           "valid controller name",
 			controllerName: "example.com/bar",
 			isvalid:        true,
+		},
+		{
+			name:           "controller name at maximum length",
+			controllerName: gatewayv1.GatewayController("example.com/" + strings.Repeat("a", 253-len("example.com/"))),
+			isvalid:        true,
+		},
+		{
+			name:           "controller name exceeding maximum length",
+			controllerName: gatewayv1.GatewayController("example.com/" + strings.Repeat("a", 254-len("example.com/"))),
+			isvalid:        false,
 		},
 	}
 

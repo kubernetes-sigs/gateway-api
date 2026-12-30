@@ -25,9 +25,9 @@ import (
 var controllerNameRegex = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*\/[A-Za-z0-9\/\-._~%!$&'()*+,;=:]+$`)
 
 // IsControllerNameValid checks that the provided controllerName complies with the expected
-// format. It must be a non-empty domain prefixed path.
+// format. It must be a non-empty domain prefixed path of at most 253 characters.
 func IsControllerNameValid(controllerName gatewayv1.GatewayController) bool {
-	if controllerName == "" {
+	if controllerName == "" || len(controllerName) > 253 {
 		return false
 	}
 	return controllerNameRegex.Match([]byte(controllerName))
