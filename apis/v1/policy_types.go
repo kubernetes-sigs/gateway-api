@@ -100,8 +100,9 @@ type LocalPolicyTargetReferenceWithSectionName struct {
 	// * Service: Port name
 	//
 	// If a SectionName is specified, but does not exist on the targeted object,
-	// the Policy must fail to attach, and the policy implementation should record
-	// a `ResolvedRefs` or similar Condition in the Policy's status.
+	// the Policy MUST fail to attach, and the policy implementation MUST set the
+	// `Accepted` Condition to `False` with Reason `TargetNotFound` in the
+	// Policy's status.
 	//
 	// +optional
 	SectionName *SectionName `json:"sectionName,omitempty"`

@@ -21,3 +21,4 @@ extendedBy:
 changelog:
   - 2026/Jan/02 (rikatz) -  Add clarification about Implementation-specific usage of a BackendTLSPolicy for non-Gateway API resources regardless of whether it is referenced by a Route resource.
   - 2026/Apr/12 (rikatz) - Clarify that BackendTLSPolicy is a union feature and can be combined with other features.
+  - 2026/Dec/22 (dgn) - Clarify that a BackendTLSPolicy whose targetRef sectionName does not exist fails to attach (Accepted=False, TargetNotFound) and that this is not a plaintext fallback.
