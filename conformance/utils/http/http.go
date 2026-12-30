@@ -130,6 +130,9 @@ type ExpectedRequest struct {
 	AbsentHeaders []string
 	// If set, CompareRoundTrip asserts the echoed httpPort equals this value.
 	HTTPPort string
+	// If set, CompareRoundTrip asserts the protocol the backend received the
+	// request over (e.g. "HTTP/1.1", "HTTP/2.0") equals this value.
+	BackendProtocol string
 }
 
 // Response defines expected properties of a response from a backend.
@@ -409,6 +412,10 @@ func CompareRoundTrip(t *testing.T, req *roundtripper.Request, cReq *roundtrippe
 
 		if expected.ExpectedRequest.HTTPPort != "" && expected.ExpectedRequest.HTTPPort != cReq.HTTPPort {
 			return fmt.Errorf("expected httpPort %q, got %q", expected.ExpectedRequest.HTTPPort, cReq.HTTPPort)
+		}
+
+		if expected.ExpectedRequest.BackendProtocol != "" && expected.ExpectedRequest.BackendProtocol != cReq.Protocol {
+			return fmt.Errorf("expected backend protocol %q, got %q", expected.ExpectedRequest.BackendProtocol, cReq.Protocol)
 		}
 
 		if len(expected.Response.Headers) > 0 || len(expected.Response.ValidHeaderValues) > 0 {

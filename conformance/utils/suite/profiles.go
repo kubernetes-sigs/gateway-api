@@ -89,6 +89,7 @@ var (
 			Insert(features.SetsToNamesSet(
 				features.GatewayExtendedFeatures,
 				features.HTTPRouteExtendedFeatures,
+				features.BackendCoreFeatures,
 				features.BackendTLSPolicyCoreFeatures,
 				features.BackendTLSPolicyExtendedFeatures,
 			).UnsortedList()...),
@@ -107,6 +108,7 @@ var (
 			Insert(features.SetsToNamesSet(
 				features.GatewayExtendedFeatures,
 				features.TLSRouteExtendedFeatures,
+				features.BackendCoreFeatures,
 				features.BackendTLSPolicyCoreFeatures,
 				features.BackendTLSPolicyExtendedFeatures,
 			).UnsortedList()...),
@@ -124,6 +126,7 @@ var (
 		ExtendedFeatures: features.SetsToNamesSet(
 			features.GatewayExtendedFeatures,
 			features.TCPRouteExtendedFeatures,
+			features.BackendCoreFeatures,
 		),
 	}
 
@@ -155,6 +158,7 @@ var (
 			Insert(features.SetsToNamesSet(
 				features.GatewayExtendedFeatures,
 				features.GRPCRouteExtendedFeatures,
+				features.BackendCoreFeatures,
 				features.BackendTLSPolicyCoreFeatures,
 				features.BackendTLSPolicyExtendedFeatures,
 			).UnsortedList()...),

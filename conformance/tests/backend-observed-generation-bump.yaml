@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-observed-generation-bump-echo
+  namespace: gateway-conformance-infra
+  labels:
+    app: backend-observed-generation-bump-echo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend-observed-generation-bump-echo
+  template:
+    metadata:
+      labels:
+        app: backend-observed-generation-bump-echo
+    spec:
+      containers:
+        - name: backend-observed-generation-bump-echo
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          resources:
+            requests:
+              cpu: 10m
+        - name: backend-observed-generation-bump-echo-alt
+          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.3.0
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: HTTP_PORT
+              value: "3002"
+            - name: H2C_PORT
+              value: "3003"
+          resources:
+            requests:
+              cpu: 10m
+---
+apiVersion: gateway.networking.x-k8s.io/v1alpha1
+kind: XBackend
+metadata:
+  name: backend-observed-generation-bump
+  namespace: gateway-conformance-infra
+spec:
+  type: EndpointSelector
+  port:
+    number: 3000
+  endpointSelector:
+    matchLabels:
+      app: backend-observed-generation-bump-echo
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: backend-observed-generation-bump
+  namespace: gateway-conformance-infra
+spec:
+  parentRefs:
+    - name: same-namespace
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /backend-observed-generation-bump
+      backendRefs:
+        - group: gateway.networking.x-k8s.io
+          kind: XBackend
+          name: backend-observed-generation-bump

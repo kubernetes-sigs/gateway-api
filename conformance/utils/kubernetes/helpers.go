@@ -41,6 +41,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
+	xv1alpha1 "sigs.k8s.io/gateway-api/apisx/v1alpha1"
 	"sigs.k8s.io/gateway-api/conformance/utils/config"
 	"sigs.k8s.io/gateway-api/conformance/utils/tlog"
 )
@@ -912,6 +913,16 @@ func TCPRouteMustHaveCondition(t *testing.T, client client.Client, timeoutConfig
 	require.NoErrorf(t, waitErr, "error waiting for TCPRoute status to have a Condition matching expectations")
 }
 
+// TCPRouteMustHaveResolvedRefsConditionsTrue checks that the supplied TCPRoute has the resolvedRefsCondition
+// set to true.
+func TCPRouteMustHaveResolvedRefsConditionsTrue(t *testing.T, client client.Client, timeoutConfig config.TimeoutConfig, routeNN types.NamespacedName, gwNN types.NamespacedName) {
+	TCPRouteMustHaveCondition(t, client, timeoutConfig, routeNN, gwNN, metav1.Condition{
+		Type:   string(gatewayv1.RouteConditionResolvedRefs),
+		Status: metav1.ConditionTrue,
+		Reason: string(gatewayv1.RouteReasonResolvedRefs),
+	})
+}
+
 // UDPRouteMustHaveCondition checks that the supplied UDPRoute has the supplied Condition,
 // halting after the specified timeout is exceeded.
 func UDPRouteMustHaveCondition(t *testing.T, client client.Client, timeoutConfig config.TimeoutConfig, routeNN types.NamespacedName, gwNN types.NamespacedName, condition metav1.Condition) {
@@ -1133,6 +1144,51 @@ func HTTPRouteMustHaveRouteAcceptedConditionsTrue(t *testing.T, client client.Cl
 		Type:   string(gatewayv1.RouteConditionAccepted),
 		Status: metav1.ConditionTrue,
 		Reason: string(gatewayv1.RouteReasonAccepted),
+	})
+}
+
+// GRPCRouteMustHaveCondition checks that the supplied GRPCRoute has the supplied Condition,
+// halting after the specified timeout is exceeded.
+func GRPCRouteMustHaveCondition(t *testing.T, client client.Client, timeoutConfig config.TimeoutConfig, routeNN types.NamespacedName, gwNN types.NamespacedName, condition metav1.Condition) {
+	t.Helper()
+
+	waitErr := wait.PollUntilContextTimeout(context.Background(), timeoutConfig.DefaultPollInterval, timeoutConfig.HTTPRouteMustHaveCondition, true, func(ctx context.Context) (bool, error) {
+		route := &gatewayv1.GRPCRoute{}
+		err := client.Get(ctx, routeNN, route)
+		if err != nil {
+			return false, fmt.Errorf("error fetching GRPCRoute: %w", err)
+		}
+
+		parents := route.Status.Parents
+		var conditionFound bool
+		for _, parent := range parents {
+			if err := ConditionsHaveLatestObservedGeneration(route, parent.Conditions); err != nil {
+				tlog.Logf(t, "GRPCRoute %s (parentRef=%v) %v",
+					routeNN, parentRefToString(parent.ParentRef), err,
+				)
+				return false, nil
+			}
+
+			if parent.ParentRef.Name == gatewayv1.ObjectName(gwNN.Name) && (parent.ParentRef.Namespace == nil || string(*parent.ParentRef.Namespace) == gwNN.Namespace) {
+				if findConditionInList(t, parent.Conditions, condition.Type, string(condition.Status), condition.Reason) {
+					conditionFound = true
+				}
+			}
+		}
+
+		return conditionFound, nil
+	})
+
+	require.NoErrorf(t, waitErr, "error waiting for GRPCRoute status to have a Condition matching expectations")
+}
+
+// GRPCRouteMustHaveResolvedRefsConditionsTrue checks that the supplied GRPCRoute has the resolvedRefsCondition
+// set to true.
+func GRPCRouteMustHaveResolvedRefsConditionsTrue(t *testing.T, client client.Client, timeoutConfig config.TimeoutConfig, routeNN types.NamespacedName, gwNN types.NamespacedName) {
+	GRPCRouteMustHaveCondition(t, client, timeoutConfig, routeNN, gwNN, metav1.Condition{
+		Type:   string(gatewayv1.RouteConditionResolvedRefs),
+		Status: metav1.ConditionTrue,
+		Reason: string(gatewayv1.RouteReasonResolvedRefs),
 	})
 }
 
@@ -1614,6 +1670,85 @@ func BackendTLSPolicyMustHaveLatestConditions(t *testing.T, r *gatewayv1.Backend
 			tlog.Fatalf(t, "BackendTLSPolicy(controller=%v, ancestorRef=%#v) %v", ancestor.ControllerName, parentRefToString(ancestor.AncestorRef), err)
 		}
 	}
+}
+
+func ancestorRefMatchesGateway(ref gatewayv1.ParentReference, backendNamespace string, gwNN types.NamespacedName) bool {
+	if ref.Group != nil && *ref.Group != gatewayv1.Group(gatewayv1.GroupVersion.Group) {
+		return false
+	}
+	if ref.Kind != nil && *ref.Kind != GatewayKind {
+		return false
+	}
+	ns := backendNamespace
+	if ref.Namespace != nil {
+		ns = string(*ref.Namespace)
+	}
+	return ref.Name == gatewayv1.ObjectName(gwNN.Name) && ns == gwNN.Namespace
+}
+
+// BackendMustHaveCondition checks that the specified Backend has the supplied
+// Condition for the given controller and Gateway ancestor, halting after the
+// timeout is exceeded.
+func BackendMustHaveCondition(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN, gwNN types.NamespacedName, condition metav1.Condition) {
+	t.Helper()
+
+	waitErr := wait.PollUntilContextTimeout(t.Context(), timeoutConfig.DefaultPollInterval, timeoutConfig.HTTPRouteMustHaveCondition, true, func(ctx context.Context) (bool, error) {
+		backend := &xv1alpha1.XBackend{}
+		if err := c.Get(ctx, backendNN, backend); err != nil {
+			tlog.Logf(t, "error fetching Backend %v: %v", backendNN, err)
+			return false, nil
+		}
+
+		var conditionFound bool
+		for _, ancestor := range backend.Status.Ancestors {
+			if ancestor.ControllerName == StaleControllerName {
+				continue
+			}
+			if string(ancestor.ControllerName) != controllerName {
+				continue
+			}
+
+			if err := ConditionsHaveLatestObservedGeneration(backend, ancestor.Conditions); err != nil {
+				tlog.Logf(t, "Backend %s (controller=%v, ancestorRef=%v) %v",
+					backendNN, ancestor.ControllerName, parentRefToString(ancestor.AncestorRef), err,
+				)
+				return false, nil
+			}
+
+			if ancestorRefMatchesGateway(ancestor.AncestorRef, backendNN.Namespace, gwNN) {
+				if findConditionInList(t, ancestor.Conditions, condition.Type, string(condition.Status), condition.Reason) {
+					conditionFound = true
+				}
+			}
+		}
+
+		if !conditionFound {
+			tlog.Logf(t, "Backend %s condition %s=%s (reason=%q) not yet met for controller=%q gateway=%s; observed ancestors: %+v",
+				backendNN, condition.Type, condition.Status, condition.Reason, controllerName, gwNN, backend.Status.Ancestors)
+		}
+
+		return conditionFound, nil
+	})
+
+	require.NoErrorf(t, waitErr, "error waiting for Backend %v status to have Condition %v", backendNN, condition)
+}
+
+// BackendMustHaveAcceptedAndResolvedRefs checks that the specified Backend has
+// both Accepted=True (Reason: Accepted) and ResolvedRefs=True (Reason: ResolvedRefs)
+// for the given controller and Gateway ancestor.
+func BackendMustHaveAcceptedAndResolvedRefs(t *testing.T, c client.Client, timeoutConfig config.TimeoutConfig, controllerName string, backendNN, gwNN types.NamespacedName) {
+	t.Helper()
+
+	BackendMustHaveCondition(t, c, timeoutConfig, controllerName, backendNN, gwNN, metav1.Condition{
+		Type:   string(xv1alpha1.BackendConditionAccepted),
+		Status: metav1.ConditionTrue,
+		Reason: string(xv1alpha1.BackendReasonAccepted),
+	})
+	BackendMustHaveCondition(t, c, timeoutConfig, controllerName, backendNN, gwNN, metav1.Condition{
+		Type:   string(xv1alpha1.BackendConditionResolvedRefs),
+		Status: metav1.ConditionTrue,
+		Reason: string(xv1alpha1.BackendReasonResolvedRefs),
+	})
 }
 
 // GetConfigMapData fetches the named ConfigMap
