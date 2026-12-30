@@ -6,6 +6,7 @@ description: "User guides for AI and agentic use cases."
 sidebar_root_for: self
 ---
 
-This section is under construction. Capability folders (inference routing,
-access control, payload processing, multi-stage routing) will be added as
-content lands.
+User guides for AI and agentic workloads are organized by capability, starting
+with [Inference Routing](/guides/user-guides/ai/inference-routing/). Additional
+capability folders (access control, payload processing, multi-stage routing)
+will be added as content lands.
