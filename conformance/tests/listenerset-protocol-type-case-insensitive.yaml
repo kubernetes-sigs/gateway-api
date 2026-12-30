@@ -1,0 +1,86 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: listenerset-protocol-parent
+  namespace: gateway-conformance-infra
+spec:
+  gatewayClassName: "{GATEWAY_CLASS_NAME}"
+  listeners:
+  - name: control
+    port: 80
+    protocol: HTTP
+    hostname: control.listenerset-protocol.example.com
+  allowedListeners:
+    namespaces:
+      from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: listenerset-protocol-type-case
+  namespace: gateway-conformance-infra
+spec:
+  parentRef:
+    name: listenerset-protocol-parent
+    kind: Gateway
+    group: gateway.networking.k8s.io
+  listeners:
+  - name: lowercase
+    port: 80
+    protocol: http
+    hostname: lowercase.listenerset-protocol.example.com
+  - name: mixed-case
+    port: 80
+    protocol: hTtP
+    hostname: mixed-case.listenerset-protocol.example.com
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: listenerset-protocol-control
+  namespace: gateway-conformance-infra
+spec:
+  parentRefs:
+  - name: listenerset-protocol-parent
+  hostnames:
+  - control.listenerset-protocol.example.com
+  rules:
+  - backendRefs:
+    - name: infra-backend-v1
+      port: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: listenerset-protocol-lowercase
+  namespace: gateway-conformance-infra
+spec:
+  parentRefs:
+  - name: listenerset-protocol-type-case
+    kind: ListenerSet
+    group: gateway.networking.k8s.io
+    sectionName: lowercase
+  hostnames:
+  - lowercase.listenerset-protocol.example.com
+  rules:
+  - backendRefs:
+    - name: infra-backend-v1
+      port: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: listenerset-protocol-mixed-case
+  namespace: gateway-conformance-infra
+spec:
+  parentRefs:
+  - name: listenerset-protocol-type-case
+    kind: ListenerSet
+    group: gateway.networking.k8s.io
+    sectionName: mixed-case
+  hostnames:
+  - mixed-case.listenerset-protocol.example.com
+  rules:
+  - backendRefs:
+    - name: infra-backend-v2
+      port: 8080
