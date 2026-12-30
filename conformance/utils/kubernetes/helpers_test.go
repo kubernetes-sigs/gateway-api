@@ -782,3 +782,34 @@ func TestRouteMustHaveParentsChecksTheStatusItJustRead(t *testing.T) {
 
 	require.Greater(t, reads, 1, "wait was satisfied by the first read, leaving the stale observedGeneration unchecked")
 }
+
+func TestParentsForRouteMatch(t *testing.T) {
+	parents := func(section gatewayv1.SectionName, port gatewayv1.PortNumber) []gatewayv1.RouteParentStatus {
+		return []gatewayv1.RouteParentStatus{{
+			ParentRef: gatewayv1.ParentReference{Name: "gw", SectionName: &section, Port: &port},
+		}}
+	}
+	unset := []gatewayv1.RouteParentStatus{{ParentRef: gatewayv1.ParentReference{Name: "gw"}}}
+
+	cases := []struct {
+		name     string
+		expected []gatewayv1.RouteParentStatus
+		actual   []gatewayv1.RouteParentStatus
+		want     bool
+	}{
+		{"same sectionName and port", parents("http", 80), parents("http", 80), true},
+		{"different sectionName", parents("http", 80), parents("other", 80), false},
+		{"different port", parents("http", 80), parents("http", 81), false},
+		{"missing sectionName and port", parents("http", 80), unset, false},
+		{"not set in expected", unset, parents("http", 80), true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := parentsForRouteMatch(t, types.NamespacedName{}, tc.expected, tc.actual, false)
+			if got != tc.want {
+				t.Errorf("parentsForRouteMatch() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
