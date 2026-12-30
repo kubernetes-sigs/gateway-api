@@ -139,6 +139,7 @@ func GetOpenAPIDefinitions(ref common.ReferenceCallback) map[string]common.OpenA
 		"sigs.k8s.io/gateway-api/apis/v1.HTTPRouteFilter":                                 schema_sigsk8sio_gateway_api_apis_v1_HTTPRouteFilter(ref),
 		"sigs.k8s.io/gateway-api/apis/v1.HTTPRouteList":                                   schema_sigsk8sio_gateway_api_apis_v1_HTTPRouteList(ref),
 		"sigs.k8s.io/gateway-api/apis/v1.HTTPRouteMatch":                                  schema_sigsk8sio_gateway_api_apis_v1_HTTPRouteMatch(ref),
+		"sigs.k8s.io/gateway-api/apis/v1.HTTPRouteMatchExtension":                         schema_sigsk8sio_gateway_api_apis_v1_HTTPRouteMatchExtension(ref),
 		"sigs.k8s.io/gateway-api/apis/v1.HTTPRouteRetry":                                  schema_sigsk8sio_gateway_api_apis_v1_HTTPRouteRetry(ref),
 		"sigs.k8s.io/gateway-api/apis/v1.HTTPRouteRule":                                   schema_sigsk8sio_gateway_api_apis_v1_HTTPRouteRule(ref),
 		"sigs.k8s.io/gateway-api/apis/v1.HTTPRouteSpec":                                   schema_sigsk8sio_gateway_api_apis_v1_HTTPRouteSpec(ref),
@@ -5522,11 +5523,47 @@ func schema_sigsk8sio_gateway_api_apis_v1_HTTPRouteMatch(ref common.ReferenceCal
 							Format:      "",
 						},
 					},
+					"extension": {
+						SchemaProps: spec.SchemaProps{
+							Description: "Extension is an optional, implementation-specific extension to the request matching rules. Extension MUST NOT be used for core or extended Gateway API matching mechanisms. A request MUST satisfy the extension and all other conditions in this match.\n\nImplementations MAY define precedence for an extension type at any point in the HTTPRouteRule match ordering and MUST document any such precedence. Ordering between matches without extensions is unchanged.\n\nIf the extension type is unsupported or its value is invalid for that type, the implementation MUST set the Accepted condition to False with reason UnsupportedValue for the relevant RouteParentStatus.\n\nSupport: Implementation-specific\n\n<gateway:experimental>",
+							Ref:         ref("sigs.k8s.io/gateway-api/apis/v1.HTTPRouteMatchExtension"),
+						},
+					},
 				},
 			},
 		},
 		Dependencies: []string{
-			"sigs.k8s.io/gateway-api/apis/v1.HTTPHeaderMatch", "sigs.k8s.io/gateway-api/apis/v1.HTTPPathMatch", "sigs.k8s.io/gateway-api/apis/v1.HTTPQueryParamMatch"},
+			"sigs.k8s.io/gateway-api/apis/v1.HTTPHeaderMatch", "sigs.k8s.io/gateway-api/apis/v1.HTTPPathMatch", "sigs.k8s.io/gateway-api/apis/v1.HTTPQueryParamMatch", "sigs.k8s.io/gateway-api/apis/v1.HTTPRouteMatchExtension"},
+	}
+}
+
+func schema_sigsk8sio_gateway_api_apis_v1_HTTPRouteMatchExtension(ref common.ReferenceCallback) common.OpenAPIDefinition {
+	return common.OpenAPIDefinition{
+		Schema: spec.Schema{
+			SchemaProps: spec.SchemaProps{
+				Description: "HTTPRouteMatchExtension defines an implementation-specific request matcher.",
+				Type:        []string{"object"},
+				Properties: map[string]spec.Schema{
+					"type": {
+						SchemaProps: spec.SchemaProps{
+							Description: "Type identifies how Value should be interpreted.\n\nType may take two forms:\n\n* A predefined CamelCase identifier. None are currently defined. * An implementation-specific, domain-prefixed identifier, such as\n  `example.com/CustomMatcher`.\n\nSupport: Implementation-specific",
+							Default:     "",
+							Type:        []string{"string"},
+							Format:      "",
+						},
+					},
+					"value": {
+						SchemaProps: spec.SchemaProps{
+							Description: "Value contains the implementation-specific matcher expression. The validity and meaning of this value depend on Type.",
+							Default:     "",
+							Type:        []string{"string"},
+							Format:      "",
+						},
+					},
+				},
+				Required: []string{"type", "value"},
+			},
+		},
 	}
 }
 
