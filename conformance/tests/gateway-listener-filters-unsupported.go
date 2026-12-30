@@ -17,6 +17,7 @@ limitations under the License.
 package tests
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -34,9 +35,13 @@ import (
 func init() {
 	ConformanceTests = append(ConformanceTests,
 		GatewayListenerFiltersUnsupported,
+		GatewayListenerFilterExternalAuthClaimsBase,
 		GatewayListenerFilterExtensionRefClaimsBase,
 	)
 }
+
+var GatewayListenerFilterExternalAuthClaimsBase = listenerFilterClaimsBase(
+	"GatewayListenerFilterExternalAuthClaimsBase", features.SupportGatewayListenerFilterExternalAuth)
 
 var GatewayListenerFilterExtensionRefClaimsBase = listenerFilterClaimsBase(
 	"GatewayListenerFilterExtensionRefClaimsBase", features.SupportGatewayListenerFilterExtensionRef)
@@ -47,7 +52,7 @@ var GatewayListenerFilterExtensionRefClaimsBase = listenerFilterClaimsBase(
 func listenerFilterClaimsBase(name string, subFeature features.FeatureName) confsuite.ConformanceTest {
 	return confsuite.ConformanceTest{
 		ShortName:   name,
-		Description: "A GatewayClass claiming " + string(subFeature) + " should also claim " + string(features.SupportGatewayListenerFilters) + ".",
+		Description: fmt.Sprintf("A GatewayClass claiming '%s' should also claim '%s'.", subFeature, features.SupportGatewayListenerFilters),
 		Features:    []features.FeatureName{subFeature},
 		Parallel:    true,
 		Test: func(t *testing.T, s *confsuite.ConformanceTestSuite) {
@@ -74,6 +79,11 @@ var GatewayListenerFiltersUnsupported = confsuite.ConformanceTest{
 			gwName     string
 		}{
 			{
+				filterType: v1.ListenerFilterExternalAuth,
+				feature:    features.SupportGatewayListenerFilterExternalAuth,
+				gwName:     "gateway-listener-filter-externalauth-unsupported",
+			},
+			{
 				filterType: v1.ListenerFilterExtensionRef,
 				feature:    features.SupportGatewayListenerFilterExtensionRef,
 				gwName:     "gateway-listener-filter-extensionref-unsupported",
@@ -81,7 +91,7 @@ var GatewayListenerFiltersUnsupported = confsuite.ConformanceTest{
 		}
 
 		for _, tc := range testCases {
-			t.Run("Listener with unsupported "+string(tc.filterType)+" filter must have Accepted=False with Reason=UnsupportedValue", func(t *testing.T) {
+			t.Run(fmt.Sprintf("Listener with unsupported %s filter must have Accepted=False with Reason=UnsupportedValue", tc.filterType), func(t *testing.T) {
 				if suite.SupportedFeatures.Has(tc.feature) {
 					t.Skipf("%s is supported", tc.feature)
 				}
