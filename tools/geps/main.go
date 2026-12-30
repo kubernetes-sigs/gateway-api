@@ -25,7 +25,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -46,10 +45,6 @@ var (
 	OutDir        string
 )
 
-// validAreaPattern restricts area names so generated file names stay inside
-// the by-area directory.
-var validAreaPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
-
 // Those are the GEPs that will be included in the final navigation bar
 // The order established below will be the order that the statuses will be shown
 var includeGEPStatus = []gep.GEPStatus{
@@ -69,24 +64,21 @@ type GEPs struct {
 	GepsDetails []*gep.GEPDetail
 }
 
-// areaDisplayNames maps area names to display names; unknown names are capitalized.
-var areaDisplayNames = map[string]string{
-	"ai":   "AI",
-	"mesh": "Mesh",
+// areaDisplayNames maps areas to display names.
+var areaDisplayNames = map[gep.Area]string{
+	gep.AreaAI:   "AI",
+	gep.AreaMesh: "Mesh",
 }
 
-// areaDisplayName capitalizes each hyphen-separated word of an unknown area
-// ("payload-processing" becomes "Payload-Processing").
-func areaDisplayName(area string) string {
-	if name, ok := areaDisplayNames[area]; ok {
-		return name
+// knownAreas lists the defined area names, for error messages.
+var knownAreas = func() []string {
+	names := make([]string, 0, len(areaDisplayNames))
+	for a := range areaDisplayNames {
+		names = append(names, string(a))
 	}
-	parts := strings.Split(area, "-")
-	for i, part := range parts {
-		parts[i] = strings.ToUpper(part[:1]) + part[1:]
-	}
-	return strings.Join(parts, "-")
-}
+	sort.Strings(names)
+	return names
+}()
 
 const kindDetails = "GEPDetails"
 
@@ -239,7 +231,7 @@ func writePages(dir string, pages GEPArray, tmpl *template.Template) {
 func walkGEPs(dir string, skipGEPs []string) (GEPArray, GEPArray, error) {
 	gepArray := make(GEPArray, 0)
 	tmpMap := make(map[gep.GEPStatus]GEPs)
-	areaMap := make(map[string]GEPs)
+	areaMap := make(map[gep.Area]GEPs)
 
 	rootFS := os.DirFS(dir)
 
@@ -305,17 +297,18 @@ func walkGEPs(dir string, skipGEPs []string) (GEPArray, GEPArray, error) {
 		item.GepsDetails = append(item.GepsDetails, gepDetail)
 		tmpMap[gepDetail.Status] = item
 
-		seenAreas := make(map[string]bool, len(gepDetail.Areas))
+		seenAreas := make(map[gep.Area]bool, len(gepDetail.Areas))
 		for _, area := range gepDetail.Areas {
-			key := strings.ToLower(strings.TrimSpace(area))
-			if !validAreaPattern.MatchString(key) {
-				return fmt.Errorf("%s: invalid GEP area %q: use lowercase letters, digits and hyphens, starting with a letter or digit (e.g. \"ai\", \"mesh\")", relPath, area)
+			key := gep.Area(strings.ToLower(strings.TrimSpace(string(area))))
+			displayName, known := areaDisplayNames[key]
+			if !known {
+				return fmt.Errorf("%s: unknown GEP area %q (known areas: %s)", relPath, area, strings.Join(knownAreas, ", "))
 			}
 			if _, ok := seenAreas[key]; !ok {
 				seenAreas[key] = true
 				aitem, ok := areaMap[key]
 				if !ok {
-					aitem = GEPs{GepType: areaDisplayName(key)}
+					aitem = GEPs{GepType: displayName}
 				}
 				aitem.GepsDetails = append(aitem.GepsDetails, gepDetail)
 				areaMap[key] = aitem
@@ -335,11 +328,11 @@ func walkGEPs(dir string, skipGEPs []string) (GEPArray, GEPArray, error) {
 	}
 
 	// Order the area sections alphabetically by area name
-	areaKeys := make([]string, 0, len(areaMap))
+	areaKeys := make([]gep.Area, 0, len(areaMap))
 	for k := range areaMap {
 		areaKeys = append(areaKeys, k)
 	}
-	sort.Strings(areaKeys)
+	slices.Sort(areaKeys)
 
 	areaArray := make(GEPArray, 0, len(areaKeys))
 	for i, k := range areaKeys {
