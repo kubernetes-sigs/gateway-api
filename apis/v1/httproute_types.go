@@ -1168,6 +1168,12 @@ const (
 	// ignored. For example, the paths `/abc`, `/abc/`, and `/abc/def` would all
 	// match the prefix `/abc`, but the path `/abcd` would not.
 	PrefixMatchHTTPPathModifier HTTPPathModifierType = "ReplacePrefixMatch"
+
+	// RegexMatchHTTPPathModifier replaces all matches of a regular expression
+	// in the request path. It is only valid for URLRewrite filters.
+	//
+	// <gateway:experimental>
+	RegexMatchHTTPPathModifier HTTPPathModifierType = "ReplaceRegexMatch"
 )
 
 // HTTPPathModifier defines configuration for path modifiers.
@@ -1176,6 +1182,7 @@ const (
 // +kubebuilder:validation:XValidation:message="type must be 'ReplaceFullPath' when replaceFullPath is set",rule="has(self.replaceFullPath) ? self.type == 'ReplaceFullPath' : true"
 // +kubebuilder:validation:XValidation:message="replacePrefixMatch must be specified when type is set to 'ReplacePrefixMatch'",rule="self.type == 'ReplacePrefixMatch' ? has(self.replacePrefixMatch) : true"
 // +kubebuilder:validation:XValidation:message="type must be 'ReplacePrefixMatch' when replacePrefixMatch is set",rule="has(self.replacePrefixMatch) ? self.type == 'ReplacePrefixMatch' : true"
+// <gateway:experimental:validation:XValidation:message="replaceRegexMatch must be specified if and only if type is ReplaceRegexMatch",rule="has(self.replaceRegexMatch) == (self.type == 'ReplaceRegexMatch')">
 type HTTPPathModifier struct {
 	// Type defines the type of path modifier. Additional types may be
 	// added in a future release of the API.
@@ -1188,6 +1195,7 @@ type HTTPPathModifier struct {
 	// Reason of `UnsupportedValue`.
 	//
 	// +kubebuilder:validation:Enum=ReplaceFullPath;ReplacePrefixMatch
+	// <gateway:experimental:validation:Enum=ReplaceFullPath;ReplacePrefixMatch;ReplaceRegexMatch>
 	// +required
 	Type HTTPPathModifierType `json:"type"`
 
@@ -1230,10 +1238,43 @@ type HTTPPathModifier struct {
 	// +kubebuilder:validation:MaxLength=1024
 	// +optional
 	ReplacePrefixMatch *string `json:"replacePrefixMatch,omitempty"`
+
+	// ReplaceRegexMatch rewrites the request path independently of the route's
+	// match criteria. It MUST only be used with a URLRewrite filter.
+	//
+	// Support: Extended
+	//
+	// +optional
+	// <gateway:experimental>
+	ReplaceRegexMatch *HTTPPathRegexRewrite `json:"replaceRegexMatch,omitempty"`
+}
+
+// HTTPPathRegexRewrite replaces all non-overlapping matches in the original
+// request path, from left to right. Implementations MUST NOT rescan substituted
+// text or modify the query string. If there is no match, the path is unchanged.
+type HTTPPathRegexRewrite struct {
+	// Pattern is a Gateway API regular expression as defined by GEP-4359.
+	// If the pattern is invalid or unsupported, implementations MUST set the
+	// Route's Accepted condition to False with reason UnsupportedValue.
+	//
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=1024
+	// +required
+	Pattern string `json:"pattern"`
+
+	// Substitution replaces each match using GEP-4359 replacement syntax.
+	// For example, with pattern /v([0-9]+) and substitution /version/\1,
+	// /v2/items becomes /version/2/items. An empty string removes each match.
+	//
+	// +kubebuilder:validation:MaxLength=1024
+	// +required
+	Substitution string `json:"substitution"`
 }
 
 // HTTPRequestRedirect defines a filter that redirects a request. This filter
 // MUST NOT be used on the same Route rule as a HTTPURLRewrite filter.
+//
+// <gateway:experimental:validation:XValidation:message="ReplaceRegexMatch is only supported for URLRewrite",rule="!has(self.path) || self.path.type != 'ReplaceRegexMatch'">
 type HTTPRequestRedirectFilter struct {
 	// Scheme is the scheme to be used in the value of the `Location` header in
 	// the response. When empty, the scheme of the request is used.

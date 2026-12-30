@@ -21,6 +21,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -614,4 +615,83 @@ func TestHTTPExternalAuthFilterExperimental(t *testing.T) {
 		})
 	}
 
+}
+
+func TestHTTPPathModifierRegexExperimental(t *testing.T) {
+	const mismatch = "replaceRegexMatch must be specified if and only if type is ReplaceRegexMatch"
+	modifier := func(pattern, substitution string) *gatewayv1.HTTPPathModifier {
+		return &gatewayv1.HTTPPathModifier{
+			Type:              gatewayv1.RegexMatchHTTPPathModifier,
+			ReplaceRegexMatch: &gatewayv1.HTTPPathRegexRewrite{Pattern: pattern, Substitution: substitution},
+		}
+	}
+	tests := []struct {
+		name       string
+		path       *gatewayv1.HTTPPathModifier
+		redirect   bool
+		wantErrors []string
+	}{
+		{
+			name: "capture group with exact path match",
+			path: modifier(`/v([0-9]+)`, `/version/\1`),
+		},
+		{
+			name: "empty substitution deletes matches",
+			path: modifier("/v1", ""),
+		},
+		{
+			name:       "missing regex configuration",
+			path:       &gatewayv1.HTTPPathModifier{Type: gatewayv1.RegexMatchHTTPPathModifier},
+			wantErrors: []string{mismatch},
+		},
+		{
+			name: "regex configuration on full path replacement",
+			path: &gatewayv1.HTTPPathModifier{
+				Type:              gatewayv1.FullPathHTTPPathModifier,
+				ReplaceFullPath:   new("/new"),
+				ReplaceRegexMatch: &gatewayv1.HTTPPathRegexRewrite{Pattern: "a", Substitution: "b"},
+			},
+			wantErrors: []string{mismatch},
+		},
+		{
+			name:       "regex redirect",
+			path:       modifier("a", "b"),
+			redirect:   true,
+			wantErrors: []string{"ReplaceRegexMatch is only supported for URLRewrite"},
+		},
+		{
+			name:       "empty pattern",
+			path:       modifier("", "b"),
+			wantErrors: []string{"pattern in body should be at least 1 chars long"},
+		},
+		{
+			name:       "long pattern and substitution",
+			path:       modifier(strings.Repeat("a", 1025), strings.Repeat("b", 1025)),
+			wantErrors: []string{"pattern: Too long", "substitution: Too long"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := gatewayv1.HTTPRouteFilter{
+				Type:       gatewayv1.HTTPRouteFilterURLRewrite,
+				URLRewrite: &gatewayv1.HTTPURLRewriteFilter{Path: tc.path},
+			}
+			if tc.redirect {
+				filter = gatewayv1.HTTPRouteFilter{
+					Type:            gatewayv1.HTTPRouteFilterRequestRedirect,
+					RequestRedirect: &gatewayv1.HTTPRequestRedirectFilter{Path: tc.path},
+				}
+			}
+			route := &gatewayv1.HTTPRoute{
+				ObjectMeta: metav1.ObjectMeta{GenerateName: "regex-rewrite-", Namespace: metav1.NamespaceDefault},
+				Spec: gatewayv1.HTTPRouteSpec{Rules: []gatewayv1.HTTPRouteRule{{
+					Matches: []gatewayv1.HTTPRouteMatch{{Path: &gatewayv1.HTTPPathMatch{
+						Type: new(gatewayv1.PathMatchExact), Value: new("/v1/items"),
+					}}},
+					Filters: []gatewayv1.HTTPRouteFilter{filter},
+				}}},
+			}
+			validateHTTPRoute(t, route, tc.wantErrors)
+		})
+	}
 }

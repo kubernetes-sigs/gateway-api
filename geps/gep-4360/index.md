@@ -47,6 +47,38 @@ NGINX only replaces the first match of the pattern using the rewrite directive, 
 
 ## API
 
-This is a provisional GEP, so no specific API details, but at a high level there will be two fields: `pattern` and `substitution`.
-`pattern` will be a [GEP-4359: Gateway API Regex](../gep-4359/index.md) (this is different from a path match of type RegularExpression).
-**ALL** instances of `pattern` in the url path MUST be replaced with `substitution`.
+The proposed Experimental API adds `ReplaceRegexMatch` to the path modifiers
+available to `URLRewrite`. It applies independently of the route's match type.
+`RequestRedirect` does not support this modifier.
+
+```yaml
+filters:
+- type: URLRewrite
+  urlRewrite:
+    path:
+      type: ReplaceRegexMatch
+      replaceRegexMatch:
+        pattern: 'v([0-9]+)'
+        substitution: 'version/\1'
+```
+
+Both fields are required and limited to 1024 characters, consistent with the
+existing path modifiers. The pattern must be nonempty. An empty substitution
+deletes the matched text.
+
+The pattern and substitution follow [GEP-4359](../gep-4359/index.md), including
+numbered capture references such as `\1`. Implementations MUST replace all
+non-overlapping matches from left to right in the original request path.
+They MUST preserve the query string and MUST NOT scan substituted text again.
+For example, the filter above rewrites `/v1/v2?tag=v3` to
+`/version/1/version/2?tag=v3`. An unmatched path passes through unchanged.
+
+An invalid or unsupported pattern MUST result in the Route's `Accepted`
+condition being set to `False` with reason `UnsupportedValue`.
+
+## Conformance
+
+The proposed Extended feature `HTTPRouteRegexPathRewrite` has a provisional
+test covering repeated matches, capture references, query preservation,
+unmatched paths, and deletion with an empty substitution. It exercises both
+`Exact` and `PathPrefix` route matches.

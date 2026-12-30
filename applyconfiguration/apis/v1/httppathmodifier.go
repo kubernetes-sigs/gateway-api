@@ -26,6 +26,8 @@ import (
 // with apply.
 //
 // HTTPPathModifier defines configuration for path modifiers.
+//
+// <gateway:experimental:validation:XValidation:message="replaceRegexMatch must be specified if and only if type is ReplaceRegexMatch",rule="has(self.replaceRegexMatch) == (self.type == 'ReplaceRegexMatch')">
 type HTTPPathModifierApplyConfiguration struct {
 	// Type defines the type of path modifier. Additional types may be
 	// added in a future release of the API.
@@ -37,6 +39,7 @@ type HTTPPathModifierApplyConfiguration struct {
 	// Accepted Condition for the Route to `status: False`, with a
 	// Reason of `UnsupportedValue`.
 	//
+	// <gateway:experimental:validation:Enum=ReplaceFullPath;ReplacePrefixMatch;ReplaceRegexMatch>
 	Type *apisv1.HTTPPathModifierType `json:"type,omitempty"`
 	// ReplaceFullPath specifies the value with which to replace the full path
 	// of a request during a rewrite or redirect.
@@ -72,6 +75,13 @@ type HTTPPathModifierApplyConfiguration struct {
 	// /foo         | /foo         | /              | /
 	//
 	ReplacePrefixMatch *string `json:"replacePrefixMatch,omitempty"`
+	// ReplaceRegexMatch rewrites the request path independently of the route's
+	// match criteria. It MUST only be used with a URLRewrite filter.
+	//
+	// Support: Extended
+	//
+	// <gateway:experimental>
+	ReplaceRegexMatch *HTTPPathRegexRewriteApplyConfiguration `json:"replaceRegexMatch,omitempty"`
 }
 
 // HTTPPathModifierApplyConfiguration constructs a declarative configuration of the HTTPPathModifier type for use with
@@ -101,5 +111,13 @@ func (b *HTTPPathModifierApplyConfiguration) WithReplaceFullPath(value string) *
 // If called multiple times, the ReplacePrefixMatch field is set to the value of the last call.
 func (b *HTTPPathModifierApplyConfiguration) WithReplacePrefixMatch(value string) *HTTPPathModifierApplyConfiguration {
 	b.ReplacePrefixMatch = &value
+	return b
+}
+
+// WithReplaceRegexMatch sets the ReplaceRegexMatch field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the ReplaceRegexMatch field is set to the value of the last call.
+func (b *HTTPPathModifierApplyConfiguration) WithReplaceRegexMatch(value *HTTPPathRegexRewriteApplyConfiguration) *HTTPPathModifierApplyConfiguration {
+	b.ReplaceRegexMatch = value
 	return b
 }
