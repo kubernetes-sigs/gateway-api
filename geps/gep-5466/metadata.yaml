@@ -1,0 +1,11 @@
+apiVersion: internal.gateway.networking.k8s.io/v1alpha1
+kind: GEPDetails
+number: 5466
+name: HTTP Path Normalization
+status: Provisional
+authors:
+  - kflynn
+references:
+  - "https://www.rfc-editor.org/info/rfc3986"
+  - "https://www.rfc-editor.org/rfc/rfc3987"
+  - "https://www.rfc-editor.org/info/rfc9110"
