@@ -18,7 +18,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -672,23 +671,15 @@ func TestValidateAnnotationKey(t *testing.T) {
 	runSharedTypeTests(t, "annotation key", targets, testCases)
 }
 
-type validationTarget[T any] struct {
+type validationTarget[T ~string] struct {
 	name  string
 	build func(val T) client.Object
 }
 
-type validationTestCase[T any] struct {
+type validationTestCase[T ~string] struct {
 	desc       string
 	value      T
 	wantErrors []string
-}
-
-func formatTestValue[T any](val T) string {
-	b, err := json.Marshal(val)
-	if err != nil {
-		return fmt.Sprintf("%+v", val)
-	}
-	return string(b)
 }
 
 func dnsSubdomainOfLength(length int) string {
@@ -700,7 +691,7 @@ func dnsSubdomainOfLength(length int) string {
 	return base + strings.Repeat("e", length-len(base))
 }
 
-func runSharedTypeTests[T any](t *testing.T, typeName string, targets []validationTarget[T], testCases []validationTestCase[T]) {
+func runSharedTypeTests[T ~string](t *testing.T, typeName string, targets []validationTarget[T], testCases []validationTestCase[T]) {
 	t.Helper()
 	ctx := context.Background()
 
@@ -712,7 +703,7 @@ func runSharedTypeTests[T any](t *testing.T, typeName string, targets []validati
 					err := k8sClient.Create(ctx, obj)
 
 					if (len(tc.wantErrors) != 0) != (err != nil) {
-						t.Fatalf("Unexpected response while creating %s with %s %s; got err=\n%v\n;want errors=%v", target.name, typeName, formatTestValue(tc.value), err, tc.wantErrors)
+						t.Fatalf("Unexpected response while creating %s with %s %q; got err=\n%v\n;want errors=%v", target.name, typeName, tc.value, err, tc.wantErrors)
 					}
 
 					var missingErrorStrings []string
@@ -722,7 +713,7 @@ func runSharedTypeTests[T any](t *testing.T, typeName string, targets []validati
 						}
 					}
 					if len(missingErrorStrings) != 0 {
-						t.Errorf("Unexpected response while creating %s with %s %s; got err=\n%v\n;missing strings within error=%q", target.name, typeName, formatTestValue(tc.value), err, missingErrorStrings)
+						t.Errorf("Unexpected response while creating %s with %s %q; got err=\n%v\n;missing strings within error=%q", target.name, typeName, tc.value, err, missingErrorStrings)
 					}
 				})
 			}
