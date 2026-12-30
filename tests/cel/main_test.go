@@ -108,6 +108,15 @@ func TestMain(m *testing.M) {
 func celErrorStringMatches(got, want string) bool {
 	// Starting in k8s v1.32, some CEL error messages changed to use "more" instead of "longer"
 	alternativeWant := strings.ReplaceAll(want, "more", "longer")
+	if strings.Contains(got, want) || strings.Contains(got, alternativeWant) {
+		return true
+	}
 
-	return strings.Contains(got, want) || strings.Contains(got, alternativeWant)
+	// Newer k8s versions changed the minLength=1 error message from
+	// "in body should be at least 1 chars long" to "Too short: must be at least 1 character".
+	if want == "Too short: must be at least 1 character" {
+		return strings.Contains(got, "in body should be at least 1 chars long")
+	}
+
+	return false
 }
