@@ -55,34 +55,7 @@ Service in namespace `bar`. In this example a ReferenceGrant in the `bar`
 namespace explicitly allows references to Services from HTTPRoutes in the `foo`
 namespace.
 
-```yaml
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: foo
-  namespace: foo
-spec:
-  rules:
-  - matches:
-    - path: /bar
-    backendRefs:
-      - name: bar
-        namespace: bar
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: ReferenceGrant
-metadata:
-  name: bar
-  namespace: bar
-spec:
-  from:
-  - group: gateway.networking.k8s.io
-    kind: HTTPRoute
-    namespace: foo
-  to:
-  - group: ""
-    kind: Service
-```
+{{< readfile file="/examples/standard/reference-grant/httproute.yaml" code="true" lang="yaml" >}}
 
 ## API design decisions
 While the API is simplistic in nature, it comes with a few notable decisions:
