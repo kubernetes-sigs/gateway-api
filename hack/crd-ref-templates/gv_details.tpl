@@ -1,5 +1,7 @@
 {{- define "gvDetails" -}}
-{{- $gv := . -}}
+{{- $gv := .gv -}}
+{{- $typeAnchors := .typeAnchors -}}
+{{- $unqualifiedOwner := .unqualifiedOwner -}}
 
 ## {{ $gv.GroupVersionString }}
 
@@ -8,12 +10,12 @@
 {{- if $gv.Kinds  }}
 ### Resource Types
 {{- range $gv.SortedKinds }}
-- {{ $gv.TypeForKind . | markdownRenderTypeLink }}
+- {{ template "type_link" (dict "type" ($gv.TypeForKind .) "typeAnchors" $typeAnchors) }}
 {{- end }}
 {{ end }}
 
 {{ range $gv.SortedTypes }}
-{{ template "type" . }}
+{{ template "type" (dict "type" . "gv" $gv "typeAnchors" $typeAnchors "unqualifiedOwner" $unqualifiedOwner) }}
 {{ end }}
 
 {{- end -}}
