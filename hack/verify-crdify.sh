@@ -34,25 +34,32 @@ fi
 error_count=0
 error_files=""
 
-for file in config/crd/standard/*.yaml; do
+for file in config/crd/standard/*.yaml config/crd/standard-with-ai/*.yaml; do
+  [[ -f "${file}" ]] || continue
   filename="$(basename "${file}")"
 
   if [[ "${filename}" == "kustomization.yaml" || "${filename}" == *_vap_*.yaml ]]; then
     continue
   fi
 
-  if ! git cat-file -e "${CRDIFY_BASE_REF}:${file}" 2>/dev/null; then
-    echo "Skipping crdify check for ${file}: new CRD file (not present in ${CRDIFY_BASE_REF})"
-    continue
+  base_path="${file}"
+  if ! git cat-file -e "${CRDIFY_BASE_REF}:${base_path}" 2>/dev/null; then
+    if [[ "${file}" == config/crd/standard-with-ai/* ]] && git cat-file -e "${CRDIFY_BASE_REF}:config/crd/standard/${filename}" 2>/dev/null; then
+      # First-time core CRD override in standard-with-ai: compare against the base standard CRD.
+      base_path="config/crd/standard/${filename}"
+    else
+      echo "Skipping crdify check for ${file}: new CRD file (not present in ${CRDIFY_BASE_REF})"
+      continue
+    fi
   fi
 
-  echo -e "\n${filename}:"
+  echo -e "\n${file}:"
   if ! ${GOTOOL} sigs.k8s.io/crdify \
-    "git://${CRDIFY_BASE_REF}?path=${file}" \
+    "git://${CRDIFY_BASE_REF}?path=${base_path}" \
     "file://${SCRIPT_ROOT}/${file}" \
     --config "${CRDIFY_CONFIG_FILE}"; then
     error_count=$((error_count + 1))
-    error_files="${error_files}\n- ${filename}"
+    error_files="${error_files}\n- ${file}"
   fi
 done
 
