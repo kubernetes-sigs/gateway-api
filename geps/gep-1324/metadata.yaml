@@ -15,3 +15,5 @@ relationships:
     - number: 1686
       name: Mesh conformance testing plan
       description: Adds initial Mesh conformance testing plan
+areas:
+  - mesh
