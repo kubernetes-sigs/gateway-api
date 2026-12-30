@@ -65,6 +65,10 @@ update-codegen:
 build-install-yaml:
 	hack/build-install-yaml.sh
 
+.PHONY: verify-render-bundle
+verify-render-bundle:
+	hack/verify-render-bundle.py
+
 .PHONY: build-monthly-yaml
 build-monthly-yaml:
 	hack/build-monthly-yaml.sh
