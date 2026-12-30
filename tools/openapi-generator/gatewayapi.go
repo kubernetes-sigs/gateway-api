@@ -39,8 +39,12 @@ func generateGatewayAPIModels() map[string]spec.Schema {
 // into io.k8s.networking.gateway.v1.Gateway
 // Turn sigs.k8s.io/gateway-api/apisx/v1alpha1.XBackendTrafficPolicy
 // into io.x-k8s.networking.gateway.v1alpha1.XBackendTrafficPolicy
+// Turn sigs.k8s.io/gateway-api/apis/ai/inference/v1.InferencePool
+// into io.k8s.networking.inference.v1.InferencePool
 func standardizePath(path string) string {
-	if remainder, has := strings.CutPrefix(path, "sigs.k8s.io/gateway-api/apis/"); has {
+	if remainder, has := strings.CutPrefix(path, "sigs.k8s.io/gateway-api/apis/ai/inference/"); has {
+		return "io.k8s.networking.inference." + remainder
+	} else if remainder, has := strings.CutPrefix(path, "sigs.k8s.io/gateway-api/apis/"); has {
 		return "io.k8s.networking.gateway." + remainder
 	} else if remainder, has := strings.CutPrefix(path, "sigs.k8s.io/gateway-api/apisx/"); has {
 		return "io.x-k8s.networking.gateway." + remainder

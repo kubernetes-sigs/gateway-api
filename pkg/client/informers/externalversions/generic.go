@@ -23,6 +23,7 @@ import (
 
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	cache "k8s.io/client-go/tools/cache"
+	inferencev1 "sigs.k8s.io/gateway-api/apis/ai/inference/v1"
 	v1 "sigs.k8s.io/gateway-api/apis/v1"
 	v1alpha2 "sigs.k8s.io/gateway-api/apis/v1alpha2"
 	v1alpha3 "sigs.k8s.io/gateway-api/apis/v1alpha3"
@@ -115,6 +116,10 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Experimental().V1alpha1().XMeshes().Informer()}, nil
 	case v1alpha1.SchemeGroupVersion.WithResource("xtelemetrypolicies"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Experimental().V1alpha1().XTelemetryPolicies().Informer()}, nil
+
+		// Group=inference.networking.k8s.io, Version=v1
+	case inferencev1.SchemeGroupVersion.WithResource("inferencepools"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Inference().V1().InferencePools().Informer()}, nil
 
 	}
 

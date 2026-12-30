@@ -37,6 +37,8 @@ import (
 	fakegatewayv1beta1 "sigs.k8s.io/gateway-api/pkg/client/clientset/versioned/typed/apis/v1beta1/fake"
 	experimentalv1alpha1 "sigs.k8s.io/gateway-api/pkg/client/clientset/versioned/typed/apisx/v1alpha1"
 	fakeexperimentalv1alpha1 "sigs.k8s.io/gateway-api/pkg/client/clientset/versioned/typed/apisx/v1alpha1/fake"
+	inferencev1 "sigs.k8s.io/gateway-api/pkg/client/clientset/versioned/typed/inference/v1"
+	fakeinferencev1 "sigs.k8s.io/gateway-api/pkg/client/clientset/versioned/typed/inference/v1/fake"
 )
 
 // NewSimpleClientset returns a clientset that will respond with the provided objects.
@@ -167,4 +169,9 @@ func (c *Clientset) GatewayV1beta1() gatewayv1beta1.GatewayV1beta1Interface {
 // ExperimentalV1alpha1 retrieves the ExperimentalV1alpha1Client
 func (c *Clientset) ExperimentalV1alpha1() experimentalv1alpha1.ExperimentalV1alpha1Interface {
 	return &fakeexperimentalv1alpha1.FakeExperimentalV1alpha1{Fake: &c.Fake}
+}
+
+// InferenceV1 retrieves the InferenceV1Client
+func (c *Clientset) InferenceV1() inferencev1.InferenceV1Interface {
+	return &fakeinferencev1.FakeInferenceV1{Fake: &c.Fake}
 }

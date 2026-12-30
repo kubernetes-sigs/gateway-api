@@ -38,7 +38,7 @@ readonly CLIENTSET_NAME=versioned
 readonly CLIENTSET_PKG_NAME=clientset
 readonly OUTPUT_DIR=pkg/client
 readonly OUTPUT_PKG=sigs.k8s.io/gateway-api/pkg/client
-readonly API_PATHS=(apis apisx)
+readonly API_PATHS=(apis apisx apis/ai/inference)
 
 readonly GOTOOL="go tool"
 
