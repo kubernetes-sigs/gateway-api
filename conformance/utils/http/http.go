@@ -564,6 +564,10 @@ func (er *ExpectedResponse) GetTestCaseName(i int) string {
 }
 
 func setRedirectRequestDefaults(req *roundtripper.Request, cRes *roundtripper.CapturedResponse, expected *ExpectedResponse) {
+	// Copy first, so defaults don't carry over to the next retry.
+	redirect := *expected.RedirectRequest
+	expected.RedirectRequest = &redirect
+
 	// If the expected host is nil it means we do not test host redirect.
 	// In that case we are setting it to the one we got from the response because we do not know the ip/host of the gateway.
 	if expected.RedirectRequest.Host == "" {
