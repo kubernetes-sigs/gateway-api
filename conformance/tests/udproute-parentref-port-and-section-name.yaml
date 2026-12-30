@@ -1,174 +1,3 @@
-apiVersion: v1
-kind: Service
-metadata:
-  name: udp-echo-by-port
-  namespace: gateway-conformance-infra
-  labels:
-    app: udp-echo-by-port
-spec:
-  selector:
-    app: udp-echo-by-port
-  ports:
-    - name: udp
-      protocol: UDP
-      port: 8080
-      targetPort: 8080
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: udp-echo-by-port
-  namespace: gateway-conformance-infra
-  labels:
-    app: udp-echo-by-port
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: udp-echo-by-port
-  template:
-    metadata:
-      labels:
-        app: udp-echo-by-port
-    spec:
-      containers:
-        - name: udp-echo
-          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.4.0
-          imagePullPolicy: IfNotPresent
-          env:
-            - name: UDP_ECHO_SERVER
-              value: "1"
-            - name: POD_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
-            - name: NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-            - name: SERVICE_NAME
-              value: udp-echo-by-port
-          ports:
-            - containerPort: 8080
-              protocol: UDP
-          resources:
-            requests:
-              cpu: 10m
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: udp-echo-by-section
-  namespace: gateway-conformance-infra
-  labels:
-    app: udp-echo-by-section
-spec:
-  selector:
-    app: udp-echo-by-section
-  ports:
-    - name: udp
-      protocol: UDP
-      port: 8080
-      targetPort: 8080
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: udp-echo-by-section
-  namespace: gateway-conformance-infra
-  labels:
-    app: udp-echo-by-section
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: udp-echo-by-section
-  template:
-    metadata:
-      labels:
-        app: udp-echo-by-section
-    spec:
-      containers:
-        - name: udp-echo
-          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.4.0
-          imagePullPolicy: IfNotPresent
-          env:
-            - name: UDP_ECHO_SERVER
-              value: "1"
-            - name: POD_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
-            - name: NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-            - name: SERVICE_NAME
-              value: udp-echo-by-section
-          ports:
-            - containerPort: 8080
-              protocol: UDP
-          resources:
-            requests:
-              cpu: 10m
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: udp-echo-by-section-and-port
-  namespace: gateway-conformance-infra
-  labels:
-    app: udp-echo-by-section-and-port
-spec:
-  selector:
-    app: udp-echo-by-section-and-port
-  ports:
-    - name: udp
-      protocol: UDP
-      port: 8080
-      targetPort: 8080
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: udp-echo-by-section-and-port
-  namespace: gateway-conformance-infra
-  labels:
-    app: udp-echo-by-section-and-port
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: udp-echo-by-section-and-port
-  template:
-    metadata:
-      labels:
-        app: udp-echo-by-section-and-port
-    spec:
-      containers:
-        - name: udp-echo
-          image: registry.k8s.io/gateway-api/conformance/echo-basic:v0.4.0
-          imagePullPolicy: IfNotPresent
-          env:
-            - name: UDP_ECHO_SERVER
-              value: "1"
-            - name: POD_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
-            - name: NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-            - name: SERVICE_NAME
-              value: udp-echo-by-section-and-port
-          ports:
-            - containerPort: 8080
-              protocol: UDP
-          resources:
-            requests:
-              cpu: 10m
----
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -208,7 +37,7 @@ spec:
       port: 5300
   rules:
     - backendRefs:
-        - name: udp-echo-by-port
+        - name: udp-backend-v1
           port: 8080
 ---
 # Scenario 2: parentRef with `sectionName` only -> attaches to the by-section listener.
@@ -223,7 +52,7 @@ spec:
       sectionName: by-section
   rules:
     - backendRefs:
-        - name: udp-echo-by-section
+        - name: udp-backend-v2
           port: 8080
 ---
 # Scenario 3: parentRef with both `sectionName` and `port` -> attaches to the by-section-and-port listener.
@@ -239,5 +68,5 @@ spec:
       port: 5302
   rules:
     - backendRefs:
-        - name: udp-echo-by-section-and-port
+        - name: udp-backend-v3
           port: 8080

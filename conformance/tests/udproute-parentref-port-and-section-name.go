@@ -84,19 +84,19 @@ var UDPRouteParentRefPortAndSectionName = confsuite.ConformanceTest{
 				name:     "UDPRoute attaches to a UDP listener by port",
 				route:    "udp-route-by-port",
 				listener: "by-port",
-				backend:  "udp-echo-by-port",
+				backend:  "udp-backend-v1",
 			},
 			{
 				name:     "UDPRoute attaches to a UDP listener by sectionName",
 				route:    "udp-route-by-section",
 				listener: "by-section",
-				backend:  "udp-echo-by-section",
+				backend:  "udp-backend-v2",
 			},
 			{
 				name:     "UDPRoute attaches to a UDP listener by sectionName and port",
 				route:    "udp-route-by-section-and-port",
 				listener: "by-section-and-port",
-				backend:  "udp-echo-by-section-and-port",
+				backend:  "udp-backend-v3",
 			},
 		}
 
