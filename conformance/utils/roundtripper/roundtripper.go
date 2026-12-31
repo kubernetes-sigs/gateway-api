@@ -151,7 +151,7 @@ func (d *DefaultRoundTripper) httpTransport(request Request) (http.RoundTripper,
 }
 
 func (d *DefaultRoundTripper) h2Transport(request Request) (http.RoundTripper, error) {
-	transport := &http.Transport{}
+	transport := &http.Transport{DialContext: d.CustomDialContext, DisableKeepAlives: true}
 
 	tlsConfig, err := createTLSClientConfig(request)
 	if err != nil {
@@ -171,12 +171,7 @@ func (d *DefaultRoundTripper) h2cPriorKnowledgeTransport(request Request) (http.
 		return nil, errors.New("request has configured trusted CA certificates but h2 prior knowledge is not encrypted")
 	}
 
-	transport := &http.Transport{
-		DialTLSContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-			var d net.Dialer
-			return d.DialContext(ctx, network, addr)
-		},
-	}
+	transport := &http.Transport{DialContext: d.CustomDialContext, DisableKeepAlives: true}
 
 	protocols := new(http.Protocols)
 	protocols.SetUnencryptedHTTP2(true)
