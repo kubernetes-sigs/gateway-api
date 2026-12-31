@@ -14,3 +14,5 @@ relationships:
       description: Adds initial Service binding proposal
 changelog:
   - "https://github.com/kubernetes-sigs/gateway-api/pull/2688"
+areas:
+  - mesh

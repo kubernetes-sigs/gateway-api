@@ -20,6 +20,15 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
+// Area identifies the docs area a GEP belongs to.
+type Area string
+
+const (
+	AreaCore Area = "core"
+	AreaAI   Area = "ai"
+	AreaMesh Area = "mesh"
+)
+
 type GEPStatus string
 
 const (
@@ -72,6 +81,9 @@ type GEPDetail struct {
 	// `conformance/utils/features.go` to its own package in `pkg`, and
 	// then move this to SupportedFeatures type instead.
 	FeatureNames []string
+
+	// Areas lists the documentation areas this GEP belongs to.
+	Areas []Area `json:"areas,omitempty"`
 
 	// Changelog provides a list of hyperlinks to PRs that affected this GEP.
 	Changelog []string `json:"changelog,omitempty"`
