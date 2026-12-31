@@ -353,7 +353,8 @@ func GatewayMustHaveCondition(
 			}
 
 			if err := ConditionsHaveLatestObservedGeneration(gw, gw.Status.Conditions); err != nil {
-				return false, err
+				tlog.Logf(t, "Gateway %s %v", gwNN, err)
+				return false, nil
 			}
 
 			if findConditionInList(t,
