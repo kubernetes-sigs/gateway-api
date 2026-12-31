@@ -24,6 +24,7 @@ import (
 type Area string
 
 const (
+	AreaCore Area = "core"
 	AreaAI   Area = "ai"
 	AreaMesh Area = "mesh"
 )

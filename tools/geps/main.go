@@ -66,6 +66,7 @@ type GEPs struct {
 
 // areaDisplayNames maps areas to display names.
 var areaDisplayNames = map[gep.Area]string{
+	gep.AreaCore: "Core",
 	gep.AreaAI:   "AI",
 	gep.AreaMesh: "Mesh",
 }
