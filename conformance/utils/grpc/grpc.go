@@ -19,6 +19,7 @@ package grpc
 import (
 	"context"
 	"fmt"
+	"maps"
 	"sort"
 	"strings"
 	"sync"
@@ -58,11 +59,23 @@ type Client interface {
 // DefaultClient is the default implementation of Client. It will
 // be used if a custom implementation is not specified.
 type DefaultClient struct {
-	// mu guards Conn so SendRPC is safe for concurrent use and the client is
-	// reusable after Close (Close drops Conn so the next SendRPC redials,
-	// instead of short-circuiting onto an already-closed connection).
-	mu   sync.Mutex
+	// mu guards Conn and conns so SendRPC is safe for concurrent use and the
+	// client is reusable after Close (Close drops the connections so the next
+	// SendRPC redials, instead of short-circuiting onto an already-closed one).
+	mu sync.Mutex
+	// Conn, when set by the caller, is used for every request, whatever its
+	// address and authority are.
 	Conn *grpc.ClientConn
+	// conns holds the connections dialed by SendRPC. The address and the
+	// :authority header are fixed when dialing, so a connection is only reused
+	// for requests that have the same ones.
+	conns map[connKey]*grpc.ClientConn
+}
+
+// connKey identifies a connection dialed by DefaultClient.
+type connKey struct {
+	address   string
+	authority string
 }
 
 type Response struct {
@@ -166,31 +179,43 @@ func (c *DefaultClient) ensureConnection(address string, req *RequestMetadata) (
 	if c.Conn != nil {
 		return c.Conn, nil
 	}
+	key := connKey{address: address}
+	if req != nil {
+		key.authority = req.Authority
+	}
+	if conn, ok := c.conns[key]; ok {
+		return conn, nil
+	}
 	dialOpts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
-	if req != nil && req.Authority != "" {
-		dialOpts = append(dialOpts, grpc.WithAuthority(req.Authority))
+	if key.authority != "" {
+		dialOpts = append(dialOpts, grpc.WithAuthority(key.authority))
 	}
 
 	conn, err := grpc.NewClient(address, dialOpts...)
 	if err != nil {
 		return nil, err
 	}
-	c.Conn = conn
-	return c.Conn, nil
+	if c.conns == nil {
+		c.conns = make(map[connKey]*grpc.ClientConn)
+	}
+	c.conns[key] = conn
+	return conn, nil
 }
 
-// resetConnection closes and clears the shared connection so the next SendRPC
+// resetConnection closes and drops the given connection so the next SendRPC
 // redials. SendRPC holds no lock during the RPC, so a reset triggered by one
 // caller (on a codes.Internal response) closes the connection other goroutines
 // may still be using; their in-flight RPCs surface the cancellation as an error.
-func (c *DefaultClient) resetConnection() {
+func (c *DefaultClient) resetConnection(conn *grpc.ClientConn) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.Conn == nil {
-		return
+	conn.Close()
+	if c.Conn == conn {
+		c.Conn = nil
 	}
-	c.Conn.Close()
-	c.Conn = nil
+	maps.DeleteFunc(c.conns, func(_ connKey, cached *grpc.ClientConn) bool {
+		return cached == conn
+	})
 }
 
 // SendRPC sends a gRPC request to the given address with the expected response.
@@ -234,7 +259,7 @@ func (c *DefaultClient) SendRPC(t *testing.T, address string, expected ExpectedR
 		tlog.Logf(t, "RPC finished with error: %v", err)
 		if resp.Code == codes.Internal {
 			tlog.Logf(t, "Received code Internal. Resetting connection.")
-			c.resetConnection()
+			c.resetConnection(conn)
 		}
 	} else {
 		tlog.Logf(t, "RPC finished with response %v", resp.Response)
@@ -251,6 +276,10 @@ func (c *DefaultClient) Close() {
 		c.Conn.Close()
 		c.Conn = nil
 	}
+	for _, conn := range c.conns {
+		conn.Close()
+	}
+	c.conns = nil
 }
 
 func compareResponse(expected *ExpectedResponse, response *Response) error {
