@@ -26,6 +26,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
 
 	pb "sigs.k8s.io/gateway-api-conformance-images/echo-basic/grpcechoserver"
 	"sigs.k8s.io/gateway-api/conformance/utils/config"
@@ -183,4 +185,80 @@ func TestDefaultClientReusableAfterClose(t *testing.T) {
 	resp2, err2 := c.SendRPC(t, addr, expected, 5*time.Second)
 	require.NoError(t, err2)
 	require.Equal(t, codes.OK, resp2.Code, "a DefaultClient must be reusable after Close")
+}
+
+// namedEchoServer is a GrpcEcho server that reports its name as the pod name
+// and the :authority header it received.
+type namedEchoServer struct {
+	pb.UnimplementedGrpcEchoServer
+
+	name string
+}
+
+func (s namedEchoServer) Echo(ctx context.Context, _ *pb.EchoRequest) (*pb.EchoResponse, error) {
+	assertions := &pb.Assertions{Context: &pb.Context{Pod: s.name}}
+	if md, ok := metadata.FromIncomingContext(ctx); ok && len(md.Get(":authority")) > 0 {
+		assertions.Authority = md.Get(":authority")[0]
+	}
+	return &pb.EchoResponse{Assertions: assertions}, nil
+}
+
+// startNamedEchoServer starts a namedEchoServer and returns its address.
+func startNamedEchoServer(t *testing.T, name string) string {
+	t.Helper()
+
+	lis, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	srv := grpc.NewServer()
+	pb.RegisterGrpcEchoServer(srv, namedEchoServer{name: name})
+	go func() { _ = srv.Serve(lis) }()
+	t.Cleanup(srv.Stop)
+	return lis.Addr().String()
+}
+
+// TestDefaultClientHonorsAddressAndAuthority verifies that a shared DefaultClient
+// sends each request to the address and with the :authority header of that request,
+// instead of reusing a connection dialed for an earlier one.
+func TestDefaultClientHonorsAddressAndAuthority(t *testing.T) {
+	t.Parallel()
+
+	addrs := map[string]string{
+		"gateway-a": startNamedEchoServer(t, "gateway-a"),
+		"gateway-b": startNamedEchoServer(t, "gateway-b"),
+	}
+
+	c := &DefaultClient{}
+	defer c.Close()
+
+	for _, tc := range []struct{ server, authority string }{
+		{server: "gateway-a", authority: "foo.example.com"},
+		{server: "gateway-a", authority: "bar.example.com"},
+		{server: "gateway-b", authority: "bar.example.com"},
+		{server: "gateway-a", authority: "foo.example.com"},
+	} {
+		resp, err := c.SendRPC(t, addrs[tc.server], ExpectedResponse{
+			EchoRequest:     &pb.EchoRequest{},
+			RequestMetadata: &RequestMetadata{Authority: tc.authority},
+		}, 5*time.Second)
+		require.NoError(t, err)
+		require.Equal(t, codes.OK, resp.Code)
+		require.Equal(t, tc.server, resp.Response.GetAssertions().GetContext().GetPod(), "request reached the wrong address")
+		require.Equal(t, tc.authority, resp.Response.GetAssertions().GetAuthority(), "request had the wrong :authority")
+	}
+}
+
+// TestDefaultClientUsesCallerSuppliedConn verifies that a connection set by the
+// caller is used whatever the address of the request is.
+func TestDefaultClientUsesCallerSuppliedConn(t *testing.T) {
+	t.Parallel()
+
+	conn, err := grpc.NewClient(startNamedEchoServer(t, "supplied"), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	require.NoError(t, err)
+
+	c := &DefaultClient{Conn: conn}
+	defer c.Close()
+
+	resp, err := c.SendRPC(t, startNamedEchoServer(t, "other"), ExpectedResponse{EchoRequest: &pb.EchoRequest{}}, 5*time.Second)
+	require.NoError(t, err)
+	require.Equal(t, "supplied", resp.Response.GetAssertions().GetContext().GetPod())
 }
